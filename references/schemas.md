@@ -115,6 +115,10 @@ Rules `annotate.py` enforces:
 * every part: `score = max + sum(deduction points)`, and `0 ≤ score ≤ max`;
 * every question: `score = sum(part scores)`;
 * `total = round(sum of the counted questions' scores)`, between 0 and 100;
+* optional `"bonus": {"points": 10, "reason": "תוספת התאמות"}` when the teacher adds points on top of the exam
+  (for example for students with accommodations): then `total = min(100, round(sum + bonus.points))`. The cover
+  of the student's PDF shows the bonus row (reason, points, grade before and after), the summary marks it `(+10)`
+  and the CSV has a תוספת column;
 * a deduction has negative `points` and a `reason` (aim for 4-5 Hebrew words, 3-6 accepted);
 * `box` is `[x, y, w, h]` in percent of the page image (x from the left edge, y from the top), read from the
   locator grid; `page` is 1-based in the student's own page order;

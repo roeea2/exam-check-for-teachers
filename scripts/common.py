@@ -1,6 +1,7 @@
 """Shared helpers: folders, file types, Chrome (HTML to PDF) and poppler (PDF to images)."""
 import html
 import json
+import math
 import os
 import platform
 import re
@@ -152,6 +153,13 @@ def bidi(s):
         last = m.start() + len(run)
     out.append(esc(s[last:]))
     return "".join(out)
+
+
+def final_total(raw, st):
+    """The exam's grade: the counted questions' points rounded the school way (60.5 -> 61), plus the student's bonus
+    (st["bonus"]["points"], for example extra points for an accommodation), never above 100."""
+    add = float((st.get("bonus") or {}).get("points", 0) or 0)
+    return min(100, math.floor(raw + add + 0.5 + 1e-6))
 
 
 def fmt(x):

@@ -160,12 +160,17 @@ least the first two students and a sample of the rest. Fix boxes and labels, reb
 * Class average and the two or three most common mistakes.
 * Students with AI suspicion above 40: the main evidence, and that it is an estimate to check in a short talk,
   not proof.
-* Anything for the teacher to check (unreadable lines, missing pages, a key value they gave that looks wrong).
+* Anything for the teacher to check (unreadable lines, a key value they gave that looks wrong).
 * Links to `בדיקה/סיכום ציונים.pdf` (teacher only: the AI estimate and points to check for every student), the
   CSV, the key and the marked PDFs (ready to send to the students).
 
 If the teacher disagrees with a deduction, change that student's JSON (and `common_deductions` if it applies to
 everyone), rerun `annotate.py` for the affected students and `report.py summary`.
+
+If the teacher adds points on top of the exam (for example 10 points for every student in the school's
+accommodations report), write `"bonus": {"points": 10, "reason": "תוספת התאמות"}` in each of those students' JSON
+(references/schemas.md) and set `total` to the rounded sum plus the bonus, at most 100. Do not change question
+scores. Then rerun `annotate.py` for them, `report.py followup` and `report.py summary`.
 
 When the teacher wants to sit with a student, add `exercises` to that student's `followup` (one short exercise per
 item of `to_improve`, with new numbers and a full solution) and run `report.py "<exam folder>" followup <id>`. The

@@ -46,6 +46,7 @@ td.c { text-align: center; white-space: nowrap; }
 .q { break-inside: avoid; border: 1px solid #ddd3ee; border-radius: 2.5mm; padding: 2.5mm 4mm; margin: 3mm 0; }
 .part { margin: 1.5mm 0; padding-right: 3mm; border-right: 3px solid #b9a3e6; }
 .small { font-size: 8.8pt; color: #666; }
+.bon { font-size: 8pt; color: #1b7a34; font-weight: 600; }
 .card { break-inside: avoid; border: 1.5px solid #4a2a7f; border-radius: 3mm; padding: 3mm 4mm; margin: 3mm 0; }
 .card h3 { font-size: 12pt; margin: 0 0 1mm; color: #2a1650; }
 .bar { height: 3.5mm; background: linear-gradient(90deg, #2e7d32, #f9a825, #c62828); border-radius: 2mm; position: relative; margin: 1.5mm 0 1mm; direction: ltr; }
@@ -111,7 +112,7 @@ def followup_html(s, lst):
         pts = sum(float(i.get("points", 0)) for i in items)
         counted = s.get("counted") or [q["q"] for q in s["questions"]]
         raw = sum(float(q["score"]) for q in s["questions"] if q["q"] in counted)
-        after = min(100, math.floor(raw + pts + 0.5 + 1e-6))
+        after = min(100, math.floor(raw + pts + bonus_of(s) + 0.5 + 1e-6))
         rows = "".join(f"<li><b>{bidi(i['part'])}</b> (עד <span class='num'>{fmt(i['points'])}</span> נק׳): {bidi(i['task'])}</li>"
                        for i in items)
         intro = f"<div>{bidi(retry['intro'])}</div>" if retry.get("intro") else ""
@@ -128,6 +129,20 @@ def followup_html(s, lst):
     return f"<div class='follow'><h4 class='fh'>המשך עבודה עם התלמיד/ה</h4>{''.join(out)}</div>" if out else ""
 
 
+def bonus_of(s):
+    """Points added on top of the exam (st["bonus"], for example for an accommodation); 0 when there is none."""
+    return float((s.get("bonus") or {}).get("points", 0) or 0)
+
+
+def bonus_tag(s, long=False):
+    b = bonus_of(s)
+    if not b:
+        return ""
+    if long:
+        return f" (כולל {bidi((s.get('bonus') or {}).get('reason') or 'תוספת')}: <span class='num'>+{fmt(b)}</span>)"
+    return f" <span class='num bon'>(+{fmt(b)})</span>"
+
+
 def summary(folder):
     sts = students(folder)
     graded = [s for s in sts if not s.get("missing")]
@@ -141,7 +156,7 @@ def summary(folder):
     csv_path = out_dir(folder) / "סיכום ציונים.csv"
     with open(csv_path, "w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["מס'", "שם", "ציון"] + [f"שאלה {q}" for q in qnums] + ["שאלות שנספרו", "חשד AI (0-100)", "רמת חשד", "הורדות עיקריות"])
+        w.writerow(["מס'", "שם", "ציון", "תוספת"] + [f"שאלה {q}" for q in qnums] + ["שאלות שנספרו", "חשד AI (0-100)", "רמת חשד", "הורדות עיקריות"])
         for i, s in enumerate(sts, 1):
             if s.get("missing"):
                 w.writerow([i, s["student"], "לא נבדק"])
@@ -149,7 +164,7 @@ def summary(folder):
             byq = {q["q"]: q for q in s["questions"]}
             top = sorted(((m["points"], m["reason"]) for q in s["questions"] for p in q.get("parts", [])
                           for m in p.get("marks", []) if m.get("kind", "deduct") == "deduct"))[:3]
-            w.writerow([i, s.get("student") or s.get("label") or s["id"], s["total"]]
+            w.writerow([i, s.get("student") or s.get("label") or s["id"], s["total"], fmt(bonus_of(s)) if bonus_of(s) else ""]
                        + [fmt(byq[q]["score"]) if q in byq else "" for q in qnums]
                        + [" ".join(str(c) for c in (s.get("counted") or [])), s["ai"]["score"], ai_level(s["ai"]["score"]),
                           "; ".join(f"{fmt(p)} {r}" for p, r in top)])
@@ -187,7 +202,7 @@ def summary(folder):
         cells = "".join(f"<td class='c'>{fmt(byq[q]['score']) if q in byq else ''}{'' if q not in byq or q in counted else '*'}</td>"
                         for q in qnums)
         rows.append(f"<tr><td class='c'>{i}</td><td>{esc(s.get('student') or s.get('label') or s['id'])}</td>"
-                    f"<td class='c'><b>{esc(s['total'])}</b></td>{cells}<td class='c {cls}'><span class='num'>{ai}</span> ({ai_level(ai)})</td></tr>")
+                    f"<td class='c'><b>{esc(s['total'])}</b>{bonus_tag(s)}</td>{cells}<td class='c {cls}'><span class='num'>{ai}</span> ({ai_level(ai)})</td></tr>")
     flagged = [s for s in graded if s["ai"]["score"] > 40]
     flagged_html = "".join(f"<li><b>{esc(s.get('student') or s['id'])}</b>: <span class='num'>{int(round(s['ai']['score']))} / 100</span>. "
                            f"{bidi(s['ai'].get('summary', ''))}</li>" for s in flagged) or "<li>אין תלמידים עם חשד מעל 40.</li>"
@@ -206,7 +221,7 @@ def summary(folder):
         talk = (f"<h4>שאלות לשיחה קצרה עם התלמיד/ה</h4><ol>{lst(ai['questions'])}</ol>") if ai.get("questions") else ""
         flags = (f"<div class='flags'><h4>לבדיקת המורה</h4><ul>{lst(s['flags'])}</ul></div>") if s.get("flags") else ""
         flags += followup_html(s, lst)
-        cards.append(f"""<div class="card"><h3>{esc(s.get('student') or s.get('label') or s['id'])} · ציון {esc(s['total'])}</h3>
+        cards.append(f"""<div class="card"><h3>{esc(s.get('student') or s.get('label') or s['id'])} · ציון {esc(s['total'])}{bonus_tag(s, True)}</h3>
   <div><b>חשד לשימוש בבינה מלאכותית: <span class="num">{sc} / 100</span> ({ai_level(sc)})</b></div>
   <div class="bar"><i style="left:calc({sc}% - .6mm)"></i></div>
   <div>{bidi(ai.get('summary', ''))}</div>
@@ -305,7 +320,7 @@ def followup_pdf(folder, ids=None):
             pts = sum(float(i.get("points", 0)) for i in retry["items"])
             counted = s.get("counted") or [q["q"] for q in s["questions"]]
             raw = sum(float(q["score"]) for q in s["questions"] if q["q"] in counted)
-            after = min(100, math.floor(raw + pts + 0.5 + 1e-6))
+            after = min(100, math.floor(raw + pts + bonus_of(s) + 0.5 + 1e-6))
             items = "".join(f"<li><b>{bidi(i['part'])}</b> (עד <span class='num'>{fmt(i['points'])}</span> נק׳): {bidi(i['task'])}</li>"
                             for i in retry["items"])
             out.append(f"<div class='box'><h2>שאלון תיקון: עד <span class='num'>{fmt(pts)}</span> נקודות</h2>"

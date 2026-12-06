@@ -28,6 +28,11 @@ Every grade depends on the key, so an error there repeats for every student.
   ("על הדפים כבר יש סימוני מורה") and grade independently.
 * If something is unreadable, do not guess in the student's disfavor: grade what you can read and add a flag
   ("עמוד 5 שורות 3-4 לא קריאות, לבדיקת המורה").
+* A part found on no page is not answered: grade it "הסעיף לא נענה כלל", and in `flags` and `followup.check`
+  write "לא נענה: לברר אם נגמר הזמן". Do not guess that a page or the back of a sheet was not scanned: a front
+  whose back is not in the scan almost always had an empty back, and these guesses only send the teacher to
+  recheck complete papers. Say a page may be missing only on hard evidence (numbered pages with a gap, or an
+  answer that visibly runs on to a page that is not there), and then ask the teacher once for the whole class.
 * Recompute every step the student wrote (in `full_work` and `answer_first` modes), not only the final answer: each substitution, division and unit
   conversion. A correct final answer after a step that cannot produce it (350/25 written as 20) still gets the
   arithmetic deduction, on that step. If the right answer could not have come from the student's own work, add
@@ -154,7 +159,7 @@ every student who lost points, write `followup` (references/schemas.md), in Hebr
 * `retry`: the 2-4 parts most worth solving again, each with what to do (`task`) and the points it returns: a third
   of the points lost in that part unless the teacher chose otherwise. Prefer parts where one idea unlocks the answer.
 * `practice` (with an optional `practice_intro`): one topic per item of `to_improve`.
-* `check`: what to find out (unanswered parts, missing pages, time).
+* `check`: what to find out (unanswered parts: did time run out?).
 * `exercises`: required when the grade is under 60 (`policy.exercises_below` in key.json changes the line). One
   short exercise per item of `to_improve`, with new numbers, sub-parts, and a full solution (a line that starts with
   `f:` is printed as a left-to-right formula). If a whole question was skipped, add one on its topic. The exercises

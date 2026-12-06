@@ -16,8 +16,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import (FONTS, PAGE_CSS, bidi, credit_mark, data_dir, esc, fmt, html_to_pdf, load_json,  # noqa: E402
-                    out_dir, pages_dir, safe_name)
+from common import (FONTS, PAGE_CSS, bidi, credit_mark, data_dir, esc, final_total, fmt, html_to_pdf,  # noqa: E402
+                    load_json, out_dir, pages_dir, safe_name)
 
 AI_LEVELS = [(20, "נמוך מאוד"), (40, "נמוך"), (60, "לא חד-משמעי"), (80, "גבוה"), (100, "גבוה מאוד")]
 TOL = 0.011
@@ -85,9 +85,20 @@ def validate(st, n_pages, exercises_below=60):
         err.append(f"counted questions {unknown} are not in 'questions'")
     raw = sum(float(q.get("score", 0)) for q in qs if q["q"] in counted)
     total = st.get("total")
-    expected = math.floor(raw + 0.5 + 1e-6)          # school rounding: 60.5 -> 61 (Python's round gives 60)
+    bonus = st.get("bonus") or {}
+    try:
+        add = float(bonus.get("points", 0))
+    except (TypeError, ValueError):
+        add = 0.0
+        err.append("bonus.points must be a number")
+    if bonus and not 0 < add <= 100:
+        err.append(f"bonus.points {bonus.get('points')} must be above 0 and at most 100")
+    if add and not bonus.get("reason"):
+        warn.append("bonus: write a short Hebrew reason (for example \"תוספת התאמות\"), it is printed on the cover")
+    expected = final_total(raw, st)                  # school rounding: 60.5 -> 61; a bonus is added, capped at 100
     if total is None or abs(expected - float(total)) > 0.5:
-        err.append(f"total should be round({fmt(raw)}) = {expected}, got {total}")
+        plus = f" + bonus {fmt(add)}, at most 100" if add else ""
+        err.append(f"total should be round({fmt(raw)}{plus}) = {expected}, got {total}")
     elif not 0 <= float(total) <= 100:
         err.append(f"total {total} outside 0..100")
     if not st.get("strengths"):
@@ -127,6 +138,7 @@ tr { break-inside: avoid; }
 th, td { border: 1px solid #ddd3ee; padding: .8mm 2mm; text-align: right; vertical-align: top; }
 th { background: #f3eefb; color: #2a1650; }
 tr.qrow td { background: #faf8fd; font-weight: 700; }
+tr.bonus td { background: #eaf6ec; color: #1b5e20; }
 td.pts { white-space: nowrap; text-align: center; width: 16mm; }
 td.red { color: #c62828; }
 .fb { break-inside: avoid; border-radius: 3mm; padding: 2mm 4mm; margin-top: 2.5mm; }
@@ -216,6 +228,14 @@ def cover(st, key):
             rows.append(f'<tr><td></td><td>סעיף {esc(p["part"])}</td>'
                         f'<td class="pts{"" if full else " red"}"><span class="num">{fmt(p["score"])} / {fmt(p["max"])}</span></td>'
                         f'<td class="red">{"<br>".join(reasons) if reasons else ("✓" if full else "")}</td></tr>')
+    bonus = st.get("bonus") or {}
+    if float(bonus.get("points", 0) or 0) > 0:
+        raw = sum(float(q["score"]) for q in st["questions"] if q["q"] in counted)
+        base = math.floor(raw + 0.5 + 1e-6)
+        capped = " (הציון המרבי)" if float(st["total"]) >= 100 and base + float(bonus["points"]) > 100 else ""
+        rows.append(f'<tr class="qrow bonus"><td colspan="2">{bidi(bonus.get("reason") or "תוספת")}</td>'
+                    f'<td class="pts"><span class="num">+{fmt(bonus["points"])}</span></td>'
+                    f'<td>ציון המבחן <span class="num">{base}</span>, עם התוספת <span class="num">{esc(st["total"])}</span>{capped}</td></tr>')
     mode = {"full_work": "נבדקו התשובה הסופית וגם דרך החישוב.",
             "answer_first": "תשובה נכונה קיבלה ניקוד מלא; הדרך נבדקה לניקוד חלקי.",
             "final_answer": "נבדקה רק התשובה הסופית."}.get(((key or {}).get("policy") or {}).get("grading_mode"), "")
