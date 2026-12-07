@@ -155,6 +155,36 @@ def bidi(s):
     return "".join(out)
 
 
+# How deductions are shown (key.json policy.deduction_unit). Marks always store points; in a percent unit every
+# deduction and score is also shown as a percent of its part or of its question.
+UNITS = {"points": "נקודות", "percent_part": "אחוזים מהסעיף", "percent_question": "אחוזים מהשאלה"}
+POINTS_BY = {"teacher": "המורה קבע/ה את הניקוד של כל סעיף",
+             "approved": "הניקוד של כל סעיף הוצע לפי המבחן ואושר על ידי המורה",
+             "auto": "הניקוד של כל סעיף חולק לפי הניקוד שמודפס במבחן"}
+
+
+def deduction_unit(key):
+    unit = ((key or {}).get("policy") or {}).get("deduction_unit") or "points"
+    return unit if unit in UNITS else "points"
+
+
+def pct(points, base):
+    """A share as a percent string: 25%, 14%, 1.5% (one decimal under 10%)."""
+    if not base:
+        return ""
+    v = 100 * abs(float(points)) / float(base)
+    return f"{fmt(round(v) if v >= 10 else round(v, 1))}%"
+
+
+def pct_of(points, part_max, q_max, unit, long=True):
+    """The percent note for a deduction or a score in the chosen unit; empty in points mode."""
+    if unit == "percent_part":
+        return f"{pct(points, part_max)} מהסעיף" if long else pct(points, part_max)
+    if unit == "percent_question":
+        return f"{pct(points, q_max)} מהשאלה" if long else pct(points, q_max)
+    return ""
+
+
 def final_total(raw, st):
     """The exam's grade: the counted questions' points rounded the school way (60.5 -> 61), plus the student's bonus
     (st["bonus"]["points"], for example extra points for an accommodation), never above 100."""

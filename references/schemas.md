@@ -20,6 +20,8 @@ none and the skill's own Ministry of Education sheet is used), and `students`, e
   "choose": 3,
   "policy": {
     "grading_mode": "full_work",
+    "deduction_unit": "points",
+    "points_by": "approved",
     "extra_questions": "best",
     "carry_forward": true,
     "rules": [
@@ -54,6 +56,12 @@ none and the skill's own Ministry of Education sheet is used), and `students`, e
   sensibly and say so in `notes`.
 * `policy.grading_mode`: `full_work` (every step checked), `answer_first` (a right answer gets full points, the
   work decides partial credit for a wrong one) or `final_answer` (right or wrong only).
+* `policy.deduction_unit`: `points` (default), `percent_part` or `percent_question`, the teacher's answer in
+  SKILL.md step 1. Marks and `common_deductions` always store points; in a percent unit they come from the rule
+  (points = percent × the part's or the question's `max`, two decimals), and annotate.py and report.py print the
+  percent next to every deduction, part score and question score.
+* `policy.points_by`: who set each part's `max`: `teacher`, `approved` (proposed from the exam, approved by the
+  teacher) or `auto` (split as printed). It is printed in the key.
 * `policy.rules`: the teacher's answers from SKILL.md section 2, in Hebrew, one rule per case (a custom rule
   typed in "Other" goes in as written). `extra_questions` is `best` or `first`; `carry_forward` false means
   the teacher wants a carried-forward error deducted in every part. `report.py key` prints the rules.

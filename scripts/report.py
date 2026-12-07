@@ -17,8 +17,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from annotate import ai_level  # noqa: E402
-from common import (CREDIT_CSS, FONTS, bidi, credit_line, credit_mark, credit_stamp, data_dir, esc, fmt,  # noqa: E402
-                    html_to_pdf, load_json, out_dir)
+from common import (CREDIT_CSS, FONTS, POINTS_BY, UNITS, bidi, credit_line, credit_mark, credit_stamp,  # noqa: E402
+                    data_dir, deduction_unit, esc, fmt, html_to_pdf, load_json, out_dir, pct, pct_of)
 
 CSS = """
 @page { size: A4; margin: 12mm 12mm 12mm 12mm; }
@@ -47,6 +47,7 @@ td.c { text-align: center; white-space: nowrap; }
 .part { margin: 1.5mm 0; padding-right: 3mm; border-right: 3px solid #b9a3e6; }
 .small { font-size: 8.8pt; color: #666; }
 .bon { font-size: 8pt; color: #1b7a34; font-weight: 600; }
+.pc { font-size: 8pt; color: #6a4f9a; font-weight: 600; white-space: nowrap; }
 .card { break-inside: avoid; border: 1.5px solid #4a2a7f; border-radius: 3mm; padding: 3mm 4mm; margin: 3mm 0; }
 .card h3 { font-size: 12pt; margin: 0 0 1mm; color: #2a1650; }
 .bar { height: 3.5mm; background: linear-gradient(90deg, #2e7d32, #f9a825, #c62828); border-radius: 2mm; position: relative; margin: 1.5mm 0 1mm; direction: ltr; }
@@ -129,6 +130,13 @@ def followup_html(s, lst):
     return f"<div class='follow'><h4 class='fh'>המשך עבודה עם התלמיד/ה</h4>{''.join(out)}</div>" if out else ""
 
 
+def avg_pct(points, base, unit):
+    """' (20% מהסעיף)' after an average deduction in the summary, in a percent unit."""
+    if unit == "points" or not base:
+        return ""
+    return f" <span class='pc'>({pct(points, base)} {'מהסעיף' if unit == 'percent_part' else 'מהשאלה'})</span>"
+
+
 def bonus_of(s):
     """Points added on top of the exam (st["bonus"], for example for an accommodation); 0 when there is none."""
     return float((s.get("bonus") or {}).get("points", 0) or 0)
@@ -151,12 +159,15 @@ def summary(folder):
     key = load_json(data_dir(folder) / "key.json") if (data_dir(folder) / "key.json").exists() else {}
     qnums = sorted({q["q"] for s in graded for q in s["questions"]})
     scores = [float(s["total"]) for s in graded]
+    unit = deduction_unit(key)
 
     # CSV for Excel (UTF-8 with BOM so Hebrew opens correctly)
     csv_path = out_dir(folder) / "סיכום ציונים.csv"
     with open(csv_path, "w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["מס'", "שם", "ציון", "תוספת"] + [f"שאלה {q}" for q in qnums] + ["שאלות שנספרו", "חשד AI (0-100)", "רמת חשד", "הורדות עיקריות"])
+        w.writerow(["מס'", "שם", "ציון", "תוספת"] + [f"שאלה {q}" for q in qnums]
+                   + ([f"שאלה {q} (%)" for q in qnums] if unit != "points" else [])
+                   + ["שאלות שנספרו", "חשד AI (0-100)", "רמת חשד", "הורדות עיקריות"])
         for i, s in enumerate(sts, 1):
             if s.get("missing"):
                 w.writerow([i, s["student"], "לא נבדק"])
@@ -166,12 +177,14 @@ def summary(folder):
                           for m in p.get("marks", []) if m.get("kind", "deduct") == "deduct"))[:3]
             w.writerow([i, s.get("student") or s.get("label") or s["id"], s["total"], fmt(bonus_of(s)) if bonus_of(s) else ""]
                        + [fmt(byq[q]["score"]) if q in byq else "" for q in qnums]
+                       + ([pct(byq[q]["score"], byq[q]["max"]) if q in byq else "" for q in qnums] if unit != "points" else [])
                        + [" ".join(str(c) for c in (s.get("counted") or [])), s["ai"]["score"], ai_level(s["ai"]["score"]),
                           "; ".join(f"{fmt(p)} {r}" for p, r in top)])
 
     # common deductions across the class
     reasons = Counter()
     lost = defaultdict(float)
+    base = {}
     for s in graded:
         for q in s["questions"]:
             if q["q"] not in (s.get("counted") or [x["q"] for x in s["questions"]]):
@@ -182,7 +195,8 @@ def summary(folder):
                         k = f"שאלה {q['q']}{p['part']}: {m['reason']}"
                         reasons[k] += 1
                         lost[k] += float(m["points"])
-    common = "".join(f"<tr><td>{bidi(k)}</td><td class='c'>{n}</td><td class='c'><span class='num'>{fmt(lost[k] / n)}</span></td></tr>"
+                        base[k] = float(p["max"]) if unit == "percent_part" else float(q.get("max") or 0)
+    common = "".join(f"<tr><td>{bidi(k)}</td><td class='c'>{n}</td><td class='c'><span class='num'>{fmt(lost[k] / n)}</span>{avg_pct(lost[k] / n, base.get(k), unit)}</td></tr>"
                      for k, n in reasons.most_common(12))
 
     counts = [sum(1 for v in scores if lo <= v <= hi) for lo, hi, _ in BUCKETS]
@@ -199,7 +213,8 @@ def summary(folder):
         counted = s.get("counted") or list(byq)
         ai = int(round(s["ai"]["score"]))
         cls = "hi" if ai > 60 else ("mid" if ai > 40 else "")
-        cells = "".join(f"<td class='c'>{fmt(byq[q]['score']) if q in byq else ''}{'' if q not in byq or q in counted else '*'}</td>"
+        qpct = lambda q: f" <span class='pc'>{pct(byq[q]['score'], byq[q]['max'])}</span>" if unit != "points" else ""
+        cells = "".join(f"<td class='c'>{fmt(byq[q]['score']) + qpct(q) if q in byq else ''}{'' if q not in byq or q in counted else '*'}</td>"
                         for q in qnums)
         rows.append(f"<tr><td class='c'>{i}</td><td>{esc(s.get('student') or s.get('label') or s['id'])}</td>"
                     f"<td class='c'><b>{esc(s['total'])}</b>{bonus_tag(s)}</td>{cells}<td class='c {cls}'><span class='num'>{ai}</span> ({ai_level(ai)})</td></tr>")
@@ -255,12 +270,18 @@ def summary(folder):
 
 def key_pdf(folder):
     key = load_json(data_dir(folder) / "key.json")
+    unit = deduction_unit(key)
     qs = []
     for q in key["questions"]:
         parts = []
         for p in q.get("parts", []):
-            ded = "".join(f"<li><span class='num'>{esc(fmt(d['points']))}</span> {bidi(d['reason'])}</li>" for d in p.get("common_deductions", []))
-            parts.append(f"""<div class="part"><b>סעיף {esc(p['part'])}</b> ({fmt(p['max'])} נק'): {bidi(p.get('answer', ''))}
+            def ded_item(d):
+                note = pct_of(d["points"], p.get("max"), q.get("max"), unit)
+                return (f"<li><span class='num'>{esc(fmt(d['points']))}</span>"
+                        f"{f' <span class=pc>({note})</span>' if note else ''} {bidi(d['reason'])}</li>")
+            ded = "".join(ded_item(d) for d in p.get("common_deductions", []))
+            share = f", {pct(p['max'], q.get('max'))} מהשאלה" if unit != "points" and q.get("max") else ""
+            parts.append(f"""<div class="part"><b>סעיף {esc(p['part'])}</b> ({fmt(p['max'])} נק'{share}): {bidi(p.get('answer', ''))}
   {f"<div>מתחילים מהנוסחה: {bidi(p['start_formula'])}</div>" if p.get('start_formula') else ""}
   {f"<div>דרך: {bidi(p['method'])}</div>" if p.get('method') else ""}
   {f"<div>לניקוד מלא: {bidi(p['full_credit'])}</div>" if p.get('full_credit') else ""}
@@ -271,6 +292,9 @@ def key_pdf(folder):
     notes = "".join(f"<li>{bidi(n)}</li>" for n in key.get("notes", []))
     rules = [(r.get("case", ""), r.get("deduct", "")) for r in pol.get("rules", [])]
     mode = MODES.get(pol.get("grading_mode"))
+    if pol.get("points_by") in POINTS_BY:
+        rules.insert(0, ("ניקוד הסעיפים", POINTS_BY[pol["points_by"]]))
+    rules.insert(0, ("יחידת ההורדה", UNITS[unit] + ("" if unit == "points" else ": ליד כל הורדה מופיעים הנקודות והאחוז")))
     if mode:
         rules.insert(0, ("מה נבדק", mode))
     extra = {"best": "נספרות השאלות הטובות ביותר", "first": "נספרות השאלות הראשונות לפי הסדר"}.get(pol.get("extra_questions"))

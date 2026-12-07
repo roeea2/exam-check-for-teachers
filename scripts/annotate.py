@@ -16,8 +16,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import (FONTS, PAGE_CSS, bidi, credit_mark, data_dir, esc, final_total, fmt, html_to_pdf,  # noqa: E402
-                    load_json, out_dir, pages_dir, safe_name)
+from common import (FONTS, PAGE_CSS, UNITS, bidi, credit_mark, data_dir, deduction_unit, esc, final_total,  # noqa: E402
+                    fmt, html_to_pdf, load_json, out_dir, pages_dir, pct, pct_of, safe_name)
 
 AI_LEVELS = [(20, "נמוך מאוד"), (40, "נמוך"), (60, "לא חד-משמעי"), (80, "גבוה"), (100, "גבוה מאוד")]
 TOL = 0.011
@@ -139,6 +139,7 @@ th, td { border: 1px solid #ddd3ee; padding: .8mm 2mm; text-align: right; vertic
 th { background: #f3eefb; color: #2a1650; }
 tr.qrow td { background: #faf8fd; font-weight: 700; }
 tr.bonus td { background: #eaf6ec; color: #1b5e20; }
+.pc { color: #6a4f9a; font-size: 8.5pt; font-weight: 600; white-space: nowrap; }
 td.pts { white-space: nowrap; text-align: center; width: 16mm; }
 td.red { color: #c62828; }
 .fb { break-inside: avoid; border-radius: 3mm; padding: 2mm 4mm; margin-top: 2.5mm; }
@@ -154,7 +155,7 @@ td.red { color: #c62828; }
 .lb { position: absolute; direction: rtl; font: 700 9.5pt Heebo, Arial, sans-serif; color: #c00000;
       background: rgba(255, 255, 255, .93); border: 1.2px solid #e0201b; border-radius: 1.6mm; padding: .4mm 1.6mm;
       max-width: 50%; line-height: 1.25; }
-.lb .p { direction: ltr; unicode-bidi: isolate; font-weight: 800; margin-left: 1.2mm; }
+.lb .p { direction: ltr; unicode-bidi: isolate; font-weight: 800; margin-left: 1.2mm; display: inline-block; white-space: nowrap; }
 .lb.blue { color: #0d47a1; border-color: #1565c0; }
 .ok { position: absolute; color: #2e7d32; font: 800 20pt Heebo, Arial, sans-serif; line-height: 1; transform: translate(-50%, -50%); }
 .stamp { position: absolute; left: 1.5%; top: 1%; width: 17mm; height: 17mm; border-radius: 50%; border: 2.6px solid #c62828;
@@ -181,7 +182,13 @@ def _label_pos(box, label_at, below):
     return f"{horiz};bottom:{100 - y + 0.5:.2f}%"
 
 
-def page_overlay(st, page_no):
+def share(m, p, q, unit):
+    """' · 25%' after a deduction on the student's page, in a percent unit."""
+    v = pct_of(m["points"], p.get("max"), q.get("max"), unit, long=False)
+    return f" · {v}" if v else ""
+
+
+def page_overlay(st, page_no, unit="points"):
     items = []
     for q in st["questions"]:
         for p in q.get("parts", []):
@@ -193,7 +200,7 @@ def page_overlay(st, page_no):
                 if kind == "deduct":
                     items.append(f'<div class="mk" style="left:{x}%;top:{y}%;width:{w}%;height:{h}%"></div>')
                     items.append(f'<div class="lb" style="{label_css(m["box"], m.get("label_at"), width=m.get("label_w"))}">'
-                                 f'<span class="p">{esc("−" + fmt(abs(float(m["points"]))))}</span>{bidi(m["reason"])}</div>')
+                                 f'<span class="p">{esc("−" + fmt(abs(float(m["points"]))))}{share(m, p, q, unit)}</span>{bidi(m["reason"])}</div>')
                 elif kind == "ok":
                     items.append(f'<div class="ok" style="left:{x + w:.2f}%;top:{y + h / 2:.2f}%">✓</div>')
                 elif kind == "note":
@@ -215,18 +222,23 @@ def page_overlay(st, page_no):
 def cover(st, key):
     title = key.get("title", "") if key else ""
     counted = st.get("counted") or [q["q"] for q in st["questions"]]
+    unit = deduction_unit(key)
+    of_part = lambda sc, mx: f' <span class="pc">{pct(sc, mx)}</span>' if unit != "points" and mx else ""
     rows = []
     for q in sorted(st["questions"], key=lambda q: (q["q"] not in counted, counted.index(q["q"]) if q["q"] in counted else 0)):
         note = "" if q["q"] in counted else " (לא נספרה בציון)"
         topic = f" · {bidi(q['title'])}" if q.get("title") else ""
         rows.append(f'<tr class="qrow"><td colspan="2">שאלה {esc(q["q"])}{topic}{note}</td>'
-                    f'<td class="pts"><span class="num">{fmt(q["score"])} / {fmt(q["max"])}</span></td><td></td></tr>')
+                    f'<td class="pts"><span class="num">{fmt(q["score"])} / {fmt(q["max"])}</span>{of_part(q["score"], q["max"])}</td><td></td></tr>')
         for p in q.get("parts", []):
-            reasons = [f'<span class="num">{esc("−" + fmt(abs(float(m["points"]))))}</span> {bidi(m["reason"])}'
-                       for m in p.get("marks", []) if m.get("kind", "deduct") == "deduct"]
+            def reason(m):
+                note = pct_of(m["points"], p.get("max"), q.get("max"), unit)
+                return (f'<span class="num">{esc("−" + fmt(abs(float(m["points"]))))}</span>'
+                        f'{f" <span class=pc>({note})</span>" if note else ""} {bidi(m["reason"])}')
+            reasons = [reason(m) for m in p.get("marks", []) if m.get("kind", "deduct") == "deduct"]
             full = abs(float(p["score"]) - float(p["max"])) < TOL
             rows.append(f'<tr><td></td><td>סעיף {esc(p["part"])}</td>'
-                        f'<td class="pts{"" if full else " red"}"><span class="num">{fmt(p["score"])} / {fmt(p["max"])}</span></td>'
+                        f'<td class="pts{"" if full else " red"}"><span class="num">{fmt(p["score"])} / {fmt(p["max"])}</span>{of_part(p["score"], p["max"])}</td>'
                         f'<td class="red">{"<br>".join(reasons) if reasons else ("✓" if full else "")}</td></tr>')
     bonus = st.get("bonus") or {}
     if float(bonus.get("points", 0) or 0) > 0:
@@ -239,6 +251,10 @@ def cover(st, key):
     mode = {"full_work": "נבדקו התשובה הסופית וגם דרך החישוב.",
             "answer_first": "תשובה נכונה קיבלה ניקוד מלא; הדרך נבדקה לניקוד חלקי.",
             "final_answer": "נבדקה רק התשובה הסופית."}.get(((key or {}).get("policy") or {}).get("grading_mode"), "")
+    if unit != "points":
+        mode += (" ההורדות מוצגות בנקודות ובאחוזים מהסעיף; האחוז ליד הניקוד הוא החלק מהסעיף או מהשאלה שהתקבל."
+                 if unit == "percent_part" else
+                 " ההורדות מוצגות בנקודות ובאחוזים מהשאלה; האחוז ליד הניקוד הוא החלק מהסעיף או מהשאלה שהתקבל.")
     who = esc(st.get("student") or st.get("label") or st.get("id"))
     cls = f'<div>כיתה: {esc(st["class"])}</div>' if st.get("class") else ""
     # this PDF goes to the student: no AI estimate, no teacher flags, no talk questions (they are in the class summary),
@@ -264,6 +280,9 @@ def build(folder, sid, check_only):
     pages = sorted(pages_dir(folder, sid).glob("p[0-9][0-9].*"))
     key = load_json(data / "key.json") if (data / "key.json").exists() else {}
     err, warn = validate(st, len(pages), (key.get("policy") or {}).get("exercises_below", 60))
+    unit = (key.get("policy") or {}).get("deduction_unit")
+    if unit and unit not in UNITS:
+        err.append(f"key.json policy.deduction_unit '{unit}' must be one of {', '.join(UNITS)}")
     for w in warn:
         print(f"  {sid} warning: {w}")
     if err:
@@ -276,7 +295,7 @@ def build(folder, sid, check_only):
     body = credit_mark() + cover(st, key)       # invisible credit; the student sees no stamp
     for i, img in enumerate(pages, 1):
         body += (f'<section class="pg"><div class="frame"><img src="{img.name}">'
-                 f'<div class="ov">{page_overlay(st, i)}</div></div></section>')
+                 f'<div class="ov">{page_overlay(st, i, deduction_unit(key))}</div></div></section>')
     html_text = (f'<!doctype html><html lang="he"><head><meta charset="utf-8"><title>{esc(st.get("student") or sid)}</title>'
                  f'{FONTS}<style>{CSS}</style></head><body>{body}</body></html>')
     name = safe_name(st.get("student") or st.get("label") or sid)

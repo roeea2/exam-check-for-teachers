@@ -53,6 +53,10 @@ Every grade depends on the key, so an error there repeats for every student.
 
 ## 3. Points
 
+The table below is in points. When key.json `policy.deduction_unit` is a percent unit, use the percent the teacher
+chose (SKILL.md step 1 has the recommended percents), compute the points from the part's or the question's `max`
+(two decimals) and store the points: the scripts print the percent next to them.
+
 The points of a part come from the exam. A part starts at full points; every deduction is subtracted; the part
 never goes below 0. A question is the sum of its parts; the grade is the sum of the counted questions, rounded.
 

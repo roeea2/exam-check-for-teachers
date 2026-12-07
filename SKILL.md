@@ -1,6 +1,6 @@
 ---
 name: exam-check-for-teachers
-description: Grades students' handwritten physics exams from scans or phone photos, in Hebrew. The teacher puts one exam and many students' solutions in a folder; the skill builds and verifies an answer key, grades every student 0-100 by the exam's points, circles each error on the student's own page with the points taken off and a 4-5 word Hebrew reason, estimates for each student how likely the exam was solved with an AI model (0-100, 100 = AI for sure) with the evidence, and writes a marked PDF per student that can be sent to the student (no AI estimate or teacher notes in it) plus a teacher-only class summary (PDF and Excel CSV) with each student's AI estimate and the points to check. Use it whenever a teacher asks to check, grade or mark exams or quizzes (לבדוק מבחנים, בדיקת מבחן, לתת ציון, לסמן טעויות, מחוון, בוחן, מחברות בחינה), to grade scanned or photographed student work, or to check whether a student used AI or ChatGPT on a test, even if they do not mention a folder.
+description: Grades students' handwritten physics exams from scans or phone photos, in Hebrew. The teacher puts one exam and many students' solutions in a folder; the skill first asks how to grade (who sets each part's points, how much to take off for each kind of mistake, in points or in percent of the part or question), builds and verifies an answer key to match, grades every student 0-100 by the exam's points, circles each error on the student's own page with the points taken off and a 4-5 word Hebrew reason, estimates for each student how likely the exam was solved with an AI model (0-100, 100 = AI for sure) with the evidence, and writes a marked PDF per student that can be sent to the student (no AI estimate or teacher notes in it) plus a teacher-only class summary (PDF and Excel CSV) with each student's AI estimate and the points to check. Use it whenever a teacher asks to check, grade or mark exams or quizzes (לבדוק מבחנים, בדיקת מבחן, לתת ציון, לסמן טעויות, מחוון, בוחן, מחברות בחינה), to grade scanned or photographed student work, or to check whether a student used AI or ChatGPT on a test, even if they do not mention a folder.
 ---
 
 # Exam check for teachers
@@ -42,11 +42,14 @@ Student files lying next to the exam also work. All output goes to `<exam folder
 
 ## 1. Ask first: the files, then how to grade
 
-Ask in three AskUserQuestion calls, in Hebrew, before you read any student's work. Skip only what the teacher
-already said (for example, a folder named in the request that already holds everything). The usual answer comes
-first, marked "(מומלץ)"; the teacher can type their own in "Other" (for example "חוסר נימוק: 2 נקודות").
+Always ask before grading, even when the teacher only says "תבדוק": the answers decide the points of every part,
+the deduction for every kind of mistake and the key itself, and without them the grades do not match the
+teacher's own. Ask in AskUserQuestion calls (at most 4 questions each), in Hebrew, before you read any student's
+work. Skip only what the teacher already said in this request or wrote in an existing key.json `policy` for this
+exam (then show those rules in two lines and ask whether they still hold). The usual answer comes first, marked
+"(מומלץ)"; the teacher can type their own in "Other" (for example "חוסר נימוק: 2 נקודות" or "חוסר נימוק: 30%").
 
-Round 1:
+Round 1 (before the files):
 1. "איפה המבחן, דף הנוסחאות והמבחנים הסרוקים?": "תפתח לי תיקייה ואשים בה הכול (מומלץ)" / "הכול כבר בתיקייה
    אחת (אכתוב את שמה)" / "אכתוב איפה כל קובץ נמצא".
 2. "יש מחוון (פתרון של המורה)?": "לא, תבנה מחוון ותראה לי לפני הבדיקה (מומלץ)" / "לא, תבנה ותבדוק בלי
@@ -54,7 +57,9 @@ Round 1:
 3. "מה לבדוק: רק את התשובה הסופית, או גם את דרך החישוב?": "גם את דרך החישוב: כל שלב נבדק (מומלץ)" /
    "קודם התשובה: תשובה נכונה מקבלת ניקוד מלא, והדרך נבדקת רק לניקוד חלקי כשהתשובה שגויה" / "רק את התשובה
    הסופית: נכון או לא נכון".
-4. "כמה להוריד כשחסר נימוק בסעיף שביקש לנמק?": "חצי מהסעיף (מומלץ)" / "רבע מהסעיף" / "את כל הסעיף".
+4. "איך לנקד את ההורדות: בנקודות או באחוזים?": "בנקודות (מומלץ)" / "באחוזים מהסעיף" / "באחוזים מהשאלה".
+   In a percent unit the student's cover, the marks on the pages, the key and the summary show every deduction
+   in points and as a percent of its part or question, and every part and question score with its percent.
 
 Then get the files in place (answer to question 1):
 * "תפתח לי תיקייה": pick a short Hebrew name from the request (subject and class), run
@@ -67,35 +72,62 @@ Then get the files in place (answer to question 1):
   with `--create` and copy them in: the exam and the formula sheet at the top, the scans into `פתרונות/`.
 
 If the workspace is a git repository, add the exam folder to its .gitignore before any student file lands there.
-Then run step 2, and only after it ask rounds 2 and 3.
+Then run step 2 and read the exam (its questions, parts and printed points), and only then ask the rounds below.
+
+Phrase every deduction option in the unit chosen in round 1 question 4. Recommended values:
+
+| Case | Points | % of the part | % of the question |
+|---|---|---|---|
+| Calculation error, right method | 1 point | 15% | 3% |
+| Did not start from the formula as on the formula sheet | 1 point per part | 15% | 3% |
+| g = 9.8 instead of 10 | 1 point per part | 15% | 3% |
+| Missing or wrong units in the final answer | 0.5 point | 10% | 1.5% |
+| A number or step with no source | 1 point | 15% | 3% |
+
+Rules that are already a share of the part (half the part for a missing explanation or for a right answer with no
+work) stay a share of the part in every unit.
 
 Round 2:
-1. "כמה להוריד על טעות חישוב כשהדרך נכונה?": "נקודה אחת (מומלץ)" / "2 נקודות" / "רבע מהסעיף".
-2. "תלמיד שלא התחיל מהנוסחה כפי שהיא מופיעה בדף הנוסחאות (הציב ישר בנוסחה שכבר נפתרה למשתנה אחר)":
-   "נקודה אחת בכל סעיף (מומלץ)" / "חצי נקודה בכל סעיף" / "לא להוריד".
-3. "שימוש ב-g = 9.8 במקום 10 (הערך המקובל בכיתה)": "נקודה אחת בכל סעיף שבו הוצב (מומלץ)" / "נקודה אחת,
-   פעם אחת בכל המבחן" / "לא להוריד".
-4. "יחידות חסרות או שגויות בתשובה הסופית": "חצי נקודה (מומלץ)" / "נקודה אחת" / "לא להוריד".
+1. "מי קובע כמה נקודות שווה כל סעיף?": "אני אציע לפי הניקוד שבמבחן, ואתה תאשר או תשנה (מומלץ)" / "אני
+   אכתוב את הניקוד לכל סעיף" / "תחלק בעצמך בלי לעצור". With the first two, show a short Hebrew table of every
+   part with its points (and its percent of the question in a percent unit) and wait for the teacher's approval
+   or numbers before grading. With the third, split as printed; when the exam prints only a question's total,
+   split by the work each part needs and say so in key.json `notes`.
+2. "כמה להוריד כשחסר נימוק בסעיף שביקש לנמק?": "חצי מהסעיף (מומלץ)" / "רבע מהסעיף" / "את כל הסעיף".
+3. "כמה להוריד על טעות חישוב כשהדרך נכונה?": points "נקודה אחת (מומלץ)" / "2 נקודות" / "רבע מהסעיף"; percent
+   of the part "15% מהסעיף (מומלץ)" / "25% מהסעיף" / "10% מהסעיף"; percent of the question "3% מהשאלה (מומלץ)"
+   / "5% מהשאלה" / "רבע מהסעיף".
+4. "תלמיד שלא התחיל מהנוסחה כפי שהיא מופיעה בדף הנוסחאות (הציב ישר בנוסחה שכבר נפתרה למשתנה אחר)": the
+   table's value "בכל סעיף (מומלץ)" / half of it / "לא להוריד".
 
 Round 3:
-1. "טעות נגררת (שימוש נכון בתוצאה שגויה מסעיף קודם)": "להוריד רק במקום שבו נעשתה (מומלץ)" / "להוריד בכל
+1. "שימוש ב-g = 9.8 במקום 10 (הערך המקובל בכיתה)": the table's value "בכל סעיף שבו הוצב (מומלץ)" / the same
+   value "פעם אחת בכל המבחן" / "לא להוריד".
+2. "יחידות חסרות או שגויות בתשובה הסופית": the table's value "(מומלץ)" / double it / "לא להוריד".
+3. "טעות נגררת (שימוש נכון בתוצאה שגויה מסעיף קודם)": "להוריד רק במקום שבו נעשתה (מומלץ)" / "להוריד בכל
    סעיף שבו היא מופיעה".
-2. "תשובה סופית נכונה בלי דרך או חישוב": "חצי מהסעיף (מומלץ)" / "ניקוד מלא" / "אפס".
-3. "מספר או צעד בלי הסבר מאיפה הגיעו": "נקודה אחת (מומלץ)" / "לא להוריד".
-4. Only if the exam says "choose N of M": "תלמיד שענה על יותר שאלות מהנדרש": "לספור את הטובות ביותר
+4. "תשובה סופית נכונה בלי דרך או חישוב": "חצי מהסעיף (מומלץ)" / "ניקוד מלא" / "אפס".
+
+Round 4 (only what applies; add it to round 3 when questions were skipped):
+1. "מספר או צעד בלי הסבר מאיפה הגיעו": the table's value "(מומלץ)" / "לא להוריד".
+2. Only if the exam says "choose N of M": "תלמיד שענה על יותר שאלות מהנדרש": "לספור את הטובות ביותר
    (מומלץ)" / "לספור את הראשונות לפי הסדר במחברת".
 
-If the teacher chose "רק את התשובה הסופית", skip the questions about the work (round 2 questions 1-2 and round 3
-questions 1-3): a part is right (full points) or wrong (zero), and a part that asks to explain is graded on the
-explanation, which is its answer. With "קודם התשובה", ask everything: the method rules decide the partial credit
-of a wrong answer. In every mode, a right final answer that does not follow from the written work still goes to
-`flags` and to `ai_signs`.
+If the teacher chose "רק את התשובה הסופית", skip the questions about the work (round 2 questions 3-4, round 3
+questions 3-4 and round 4 question 1): a part is right (full points) or wrong (zero), and a part that asks to
+explain is graded on the explanation, which is its answer. With "קודם התשובה", ask everything: the method rules
+decide the partial credit of a wrong answer. In every mode, a right final answer that does not follow from the
+written work still goes to `flags` and to `ai_signs`.
 
-Write the answers into key.json `policy` (`grading_mode`, `rules`, `extra_questions`, `carry_forward`;
-references/schemas.md),
-confirm them to the teacher in two or three Hebrew lines, and apply them to every student. Cases the teacher was
-not asked about follow the default table in references/grading.md section 3. The AI check always runs; it is part
-of every report.
+Then change the key to match the answers: write them into key.json `policy` (`grading_mode`, `deduction_unit`,
+`points_by`, `rules` in the teacher's own unit and words, `extra_questions`, `carry_forward`;
+references/schemas.md), set each part's `max` to the approved points, and convert every `common_deductions` entry
+to points from its rule (in a percent unit: points = percent × the part's or the question's points, to two
+decimals). Rebuild the key PDF (`report.py key`), confirm the rules to the teacher in two or three Hebrew lines,
+and apply them to every student. If the teacher changes a rule or a part's points later, update key.json the same
+way, every student's marks for that case, rerun `annotate.py` and `report.py summary`. Cases the teacher was not
+asked about follow the default table in references/grading.md section 3, converted to the chosen unit. The AI
+check always runs; it is part of every report.
 
 ## 2. Find and prepare the files
 
@@ -118,8 +150,9 @@ Look at the exam's first page to see whether it says "choose N of M" (for round 
 
 Follow `references/grading.md` section 1: read the exam and its figures, solve every part, prove every number in
 `נתונים/key_check.py`, have one subagent solve the exam blind and compare, then write `נתונים/key.json`
-(`references/schemas.md`) and `python3 scripts/report.py "<exam folder>" key`. If the teacher wants to approve the
-key, show a short Hebrew table of the answers and wait.
+(`references/schemas.md`) with the policy, the part points and the deductions from step 1, and run
+`python3 scripts/report.py "<exam folder>" key`. If the teacher wants to approve the key, show a short Hebrew table
+of the answers and the points (with percents in a percent unit) and wait.
 
 ## 4. Grade every student
 
