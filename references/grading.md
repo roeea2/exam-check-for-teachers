@@ -41,6 +41,9 @@ Every grade depends on the key, so an error there repeats for every student.
   whose back is not in the scan almost always had an empty back, and these guesses only send the teacher to
   recheck complete papers. Say a page may be missing only on hard evidence (numbered pages with a gap, or an
   answer that visibly runs on to a page that is not there), and then ask the teacher once for the whole class.
+* A number without a stated source: before calling it that (in a deduction or in `flags`), look for it in the
+  student's own earlier parts of the same question. A value computed there (I = P/V = 3/6 = 0.5 A in part א, used
+  in part ד) has a source, even when the later part does not repeat the calculation.
 * Recompute every step the student wrote (in `full_work` and `answer_first` modes), not only the final answer: each substitution, division and unit
   conversion. A correct final answer after a step that cannot produce it (350/25 written as 20) still gets the
   arithmetic deduction, on that step. If the right answer could not have come from the student's own work, add
