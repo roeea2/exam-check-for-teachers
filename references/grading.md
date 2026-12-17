@@ -163,6 +163,11 @@ general principle that does not say what went wrong on this page:
 | "תחום המתח על הנורה שגוי" | "המתח על הנורה אינו יורד לאפס" |
 | "לא חושב החום בתוך המקור" (when the conclusion was wrong too) | "חסר החום במקור, הראשון עדיף" |
 
+"Missing" (חסר) is only for what the student did not write. When the student did answer and the answer is wrong,
+the label says what is wrong and what is right: "ההספק הנוסף בנגד, לא בנורה", not "חסר היכן מתפתח ההספק הנוסף".
+Before writing "חסר", read the answer to its last line, including the words left standing next to a crossed-out
+part and the lines that continue on the next page.
+
 Before building the PDF, read every label as the student will: if it does not answer "what did I do wrong here?",
 rewrite it. Keep math at the end of a label or between Hebrew words, never glued to a Hebrew prefix ("ב-C",
 "מ-V = RI"): it renders out of order in the PDF.
