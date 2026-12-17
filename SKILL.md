@@ -160,7 +160,8 @@ of the answers and the points (with percents in a percent unit) and wait.
 For each student (yourself for up to 3, otherwise one grader subagent per student, `references/grading.md` section 6):
 1. Read every page; name, class, answered questions; ignore existing teacher marks.
 2. Grade each part against the key and the policy: partial credit, error carried forward counted once, the same
-   mistake gets the same deduction (`common_deductions`). Reasons: Hebrew, 4-5 words.
+   mistake gets the same deduction (`common_deductions`). Reasons: Hebrew, 4-6 words, written so the student
+   understands from the label alone what was wrong in their own answer (`references/grading.md` section 4).
    One misunderstanding gets one deduction in an answer (not one per graph, sub-part or rule), and work that came
    close to the answer keeps partial credit: never take a whole part when a step in it is right
    (`references/grading.md` section 3).

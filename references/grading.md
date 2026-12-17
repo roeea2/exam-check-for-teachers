@@ -138,7 +138,23 @@ section 2). For every case the teacher was not asked about, or answered "(מומ
 
 ## 4. Deduction reasons
 
-Hebrew, 4-5 words, specific, no blame. They are printed on the student's page.
+Hebrew, 4-6 words, specific, no blame. They are printed on the student's page.
+
+The student must understand the mistake from the label alone, next to the circle, without the key. Name what is
+wrong in what the student wrote, and give the right value or the missing piece when it is short. Never restate a
+general principle that does not say what went wrong on this page:
+
+| Unclear | Clear |
+|---|---|
+| "הקודקוד נותן את הזרם" | "1.95 הוא הזרם, לא ההספק" |
+| "הסבר חלקי לגידול בהספק" | "חסר שהמתח על הנורות עולה" |
+| "טעות חישוב בהספק PB" | "הספק PB הוא 1.27 W" |
+| "תחום המתח על הנורה שגוי" | "המתח על הנורה אינו יורד לאפס" |
+| "לא חושב החום בתוך המקור" (when the conclusion was wrong too) | "חסר החום במקור, הראשון עדיף" |
+
+Before building the PDF, read every label as the student will: if it does not answer "what did I do wrong here?",
+rewrite it. Keep math at the end of a label or between Hebrew words, never glued to a Hebrew prefix ("ב-C",
+"מ-V = RI"): it renders out of order in the PDF.
 
 Good: "חסר נימוק לפוטנציאל במוליך", "טעות חישוב בהוצאת השורש", "חסר כיוון מעבר האלקטרונים",
 "לא חושב הזמן המבוקש", "קריאה שגויה של ערך מהגרף", "נוסחה לא מתאימה למצב", "חסרות יחידות בתשובה הסופית",
