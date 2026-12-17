@@ -15,10 +15,12 @@ Every grade depends on the key, so an error there repeats for every student.
    tell the teacher about any value you think is wrong instead of silently changing it.
 4. Independent check: give one subagent only the exam pages and ask it to solve every part (no key, no student
    work). Compare; resolve every disagreement by re-deriving, not by majority.
-5. For a value read off a graph, write the answer as approximate and the range generously (about ±5%): the
+5. In `full_credit`, list the ideas an explanation must contain, not one exact wording, and the class phrasings
+   that are accepted for them (for a lamp's data: "תקין", "מקסימלי", "במלוא עוצמתה").
+6. For a value read off a graph, write the answer as approximate and the range generously (about ±5%): the
    student's own reading of the line counts (section 2).
-6. Write `common_deductions` you expect (missing explanation, units, a typical wrong formula) with their points.
-7. If the teacher asked to approve the key, render it (`report.py key`), show the answers in a short Hebrew
+7. Write `common_deductions` you expect (missing explanation, units, a typical wrong formula) with their points.
+8. If the teacher asked to approve the key, render it (`report.py key`), show the answers in a short Hebrew
    table, and wait. Otherwise continue.
 
 ## 2. Reading a student's pages
@@ -128,6 +130,12 @@ section 2). For every case the teacher was not asked about, or answered "(מומ
   what the student left standing.
 * A different correct method gets full credit. This includes another origin or positive direction than the key
   or the question uses (zero at the roof instead of the ground), when every value is adjusted to it.
+* Meaning over wording. An explanation in the student's own words, or in the everyday language of the class, gets
+  full credit when it carries the physical idea, even when it is shorter than the key. "הנתונים הם ההספק המקסימלי
+  שבו הנורה תאיר במלוא עוצמתה" answers what 6 V and 3 W on a lamp mean: it names the lamp's normal working point,
+  so the voltage is not "missing". Before deducting for a missing piece of an explanation, ask whether the
+  student's sentence already implies it; deduct only when a needed idea is absent or wrong. When unsure whether a
+  phrasing is accepted in the class, do not deduct, and say so in `flags`.
 * Multiple-choice and true/false with a required explanation: the choice alone is worth at most half.
 * "Choose N of M": count `extra_questions` as the teacher chose: `best` (default) or `first` (in the order
   written). List all answered questions in `questions`; put the counted ones in `counted`.
