@@ -42,7 +42,9 @@ Every grade depends on the key, so an error there repeats for every student.
   formula: W = −qΔV for W = qV_AB (the sheet itself defines V_AB = V_A − V_B and ΔV = V_B − V_A), Δx for d,
   σ/2ε₀ for 2πkσ (ε₀ = 1/4πk is printed too). What does not count is a formula already solved for another
   quantity (V = E·d when the sheet has E = V_AB/d, σ = E·ε₀, Q = V·r/k, r² = kQ/E) or a ready-made
-  combination (a = g − qE/m instead of starting from ΣF = ma). Reading a slope
+  combination (a = g − qE/m instead of starting from ΣF = ma). Ohm's law written as R = V/I or I = V/R is still
+  Ohm's law and is not penalized, and neither is a rearrangement the student already derived from the sheet's
+  formula earlier in the exam (V = RI, then divided by I) and reuses later. Reading a slope
   off a graph is not a formula and is not penalized. When the bundled sheet was used (files.json
   `formulas.bundled`), say so in `flags`.
 * Reading a student's graph: phone photos are often skewed, so the student's axes lean. Read a point against
