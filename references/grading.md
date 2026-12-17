@@ -15,8 +15,10 @@ Every grade depends on the key, so an error there repeats for every student.
    tell the teacher about any value you think is wrong instead of silently changing it.
 4. Independent check: give one subagent only the exam pages and ask it to solve every part (no key, no student
    work). Compare; resolve every disagreement by re-deriving, not by majority.
-5. Write `common_deductions` you expect (missing explanation, units, a typical wrong formula) with their points.
-6. If the teacher asked to approve the key, render it (`report.py key`), show the answers in a short Hebrew
+5. For a value read off a graph, write the answer as approximate and the range generously (about ±5%): the
+   student's own reading of the line counts (section 2).
+6. Write `common_deductions` you expect (missing explanation, units, a typical wrong formula) with their points.
+7. If the teacher asked to approve the key, render it (`report.py key`), show the answers in a short Hebrew
    table, and wait. Otherwise continue.
 
 ## 2. Reading a student's pages
@@ -55,6 +57,11 @@ Every grade depends on the key, so an error there repeats for every student.
 * Reading a student's graph: phone photos are often skewed, so the student's axes lean. Read a point against
   the student's own ticks, along a line parallel to the student's y-axis, not straight down the image. Before
   marking a value as wrong (a corner at 1.6 s instead of 2 s), check it this way; when in doubt, leave it unmarked.
+* Values read off a graph (an intercept, a slope, a point) are approximate by nature. A reading close to the key's
+  value is right, even when it is a little outside the key's range: 5.8 V for an intercept at 6.0 V, 3.9 A for
+  4.0 A. Do not deduct for reading accuracy, and grade the later parts with the student's own reading. Deduct only
+  when the reading is clearly off (a whole grid square or more), or when the method is wrong (an intercept read
+  where the question asks for a slope).
 * g: note every part where the student substituted 9.8 (or another value) instead of the class's 10. A later part
   that only reuses a result computed with 9.8 is an error carried forward, not a new 9.8 deduction.
 
