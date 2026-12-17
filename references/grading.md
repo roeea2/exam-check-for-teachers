@@ -57,6 +57,10 @@ Every grade depends on the key, so an error there repeats for every student.
 * Reading a student's graph: phone photos are often skewed, so the student's axes lean. Read a point against
   the student's own ticks, along a line parallel to the student's y-axis, not straight down the image. Before
   marking a value as wrong (a corner at 1.6 s instead of 2 s), check it this way; when in doubt, leave it unmarked.
+  When the student drew guide lines (dashed lines from the axis values to the point), follow them: a point at the
+  end of its own guide lines is plotted where the student meant it, even when it looks off the straight horizontal
+  of a slightly rotated scan. Compare a point with the printed grid lines next to it, never with the level of a
+  label on the axis.
 * Values read off a graph (an intercept, a slope, a point) are approximate by nature. A reading close to the key's
   value is right, even when it is a little outside the key's range: 5.8 V for an intercept at 6.0 V, 3.9 A for
   4.0 A. Do not deduct for reading accuracy, and grade the later parts with the student's own reading. Deduct only
