@@ -18,7 +18,13 @@ For every deduction:
    grid space below the answer. A label is about 25-35% of the page wide.
 
 Several deductions on one page: give each its own box; keep labels from overlapping by moving one with
-`label_at`. A correct final answer may get an `ok` mark (green check), but do not clutter the page.
+`label_at`.
+
+Green checks: every part that got full points gets an `ok` mark (green check) on its final answer, or on the last
+line of an explanation, so the student sees on the page what was right, not only what was wrong. A part with
+deductions also gets a check on a final answer that is right (with the student's own carried value too). One check
+per part; a box around one line (3-5% high) puts the check at its right edge. `annotate.py --check` warns about a
+full-points part with no check.
 
 ## Check the result
 

@@ -76,6 +76,8 @@ def validate(st, n_pages, exercises_below=60):
                     warn.append(f"{tag}: deduction on page {m['page']} has no box (shown on the cover page only)")
             if abs(mx + ded - sc) > TOL:
                 err.append(f"{tag}: max {fmt(mx)} + deductions {fmt(ded)} = {fmt(mx + ded)}, but score is {fmt(sc)}")
+            if mx > 0 and abs(sc - mx) <= TOL and not any(m.get("kind") == "ok" and "box" in m for m in p.get("marks", [])):
+                warn.append(f"{tag}: full points but no green check: add an ok mark at the final answer (references/marking.md)")
             psum += sc
         if parts and abs(psum - float(q.get("score", psum))) > 0.02:
             err.append(f"q{qn}: parts add up to {fmt(psum)}, question score is {fmt(q.get('score'))}")

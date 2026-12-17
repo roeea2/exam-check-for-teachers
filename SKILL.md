@@ -164,7 +164,9 @@ For each student (yourself for up to 3, otherwise one grader subagent per studen
    One misunderstanding gets one deduction in an answer (not one per graph, sub-part or rule), and work that came
    close to the answer keeps partial credit: never take a whole part when a step in it is right
    (`references/grading.md` section 3).
-3. Locate every deduction on the locator grid (`references/marking.md`) and write the box.
+3. Locate every deduction on the locator grid (`references/marking.md`) and write the box. Put a green check
+   (`ok` mark) on the final answer of every part that got full points, and on a right final answer in a part
+   with deductions.
 4. Estimate the AI likelihood with the evidence (`references/ai-detection.md`); for a score above 40 add questions
    for a short talk with the student. These and `flags` go to the teacher's summary only, never to the student.
 5. Write what the student reads: `strengths` (what was done well) and `to_improve` (the concepts behind the
