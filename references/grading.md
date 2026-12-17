@@ -23,6 +23,10 @@ Every grade depends on the key, so an error there repeats for every student.
 
 * Look at every page (`עמודים/<id>/p01.jpg` ...). Zoom by reading the page again when handwriting is small.
 * Find the name and class on the first page; put them in `student` and `class`.
+* Answers written on the exam questionnaire itself (a graph drawn on the printed axes, marks on a figure, a short
+  answer next to a question) are part of the student's answer and are graded like the notebook. The scan often
+  includes those questionnaire pages, sometimes upside down or out of order: read them, and say in `flags` on
+  which page a part was answered when it is not where expected.
 * List the questions the student answered (circled numbers, headings) in the order they appear: `answered`.
 * Ignore marks that are not the student's: a teacher's red/blue grading, scores, comments. Note them in `flags`
   ("על הדפים כבר יש סימוני מורה") and grade independently.
