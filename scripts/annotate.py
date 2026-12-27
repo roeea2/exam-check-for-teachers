@@ -1,5 +1,6 @@
 """Check a student's grading JSON and build the marked PDF: a Hebrew cover page, then the student's own pages
-with every deduction circled in red and explained. The PDF is meant to be sent to the student, so it holds no AI
+with every deduction circled in red, then "הסבר הטעויות": a table and one card per explained mistake, with a photo of
+the exact place on the page, what was wrong, what is right and a tip for next time (marks with "explain"). The PDF is meant to be sent to the student, so it holds no AI
 estimate, no teacher flags and no talk questions: report.py puts those in the teacher's class summary.
 
     python3 annotate.py "<exam folder>" s01 [s02 ...]      build those students
@@ -16,8 +17,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import (FONTS, PAGE_CSS, UNITS, bidi, credit_mark, data_dir, deduction_unit, esc, final_total,  # noqa: E402
-                    fmt, html_to_pdf, load_json, out_dir, pages_dir, pct, pct_of, safe_name)
+from common import (FONTS, PAGE_CSS, UNITS, bidi, credit_mark, data_dir, deduction_unit, display_names, esc,  # noqa: E402
+                    final_total, fmt, html_to_pdf, load_json, name_display, NAME_DISPLAY, out_dir, pages_dir, pct,
+                    pct_of, safe_name, text_lines)
 
 AI_LEVELS = [(20, "נמוך מאוד"), (40, "נמוך"), (60, "לא חד-משמעי"), (80, "גבוה"), (100, "גבוה מאוד")]
 TOL = 0.011
@@ -31,7 +33,12 @@ def words(s):
     return len([w for w in re.split(r"\s+", s.strip()) if w])
 
 
-def validate(st, n_pages, exercises_below=60):
+def valid_box(b):
+    return (len(b) == 4 and b[2] > 0 and b[3] > 0 and b[0] >= 0 and b[1] >= 0
+            and b[0] + b[2] <= 100.5 and b[1] + b[3] <= 100.5)
+
+
+def validate(st, n_pages, exercises_below=60, explain=False, hide_names=False):
     """Return (errors, warnings). Errors block the PDF; warnings are printed."""
     err, warn = [], []
     qs = st.get("questions", [])
@@ -66,9 +73,18 @@ def validate(st, n_pages, exercises_below=60):
                         err.append(f"{tag}: deduction without a reason")
                     elif not 3 <= words(r) <= 6:
                         warn.append(f"{tag}: reason has {words(r)} words, aim for 4-5: '{r}'")
+                    ex = m.get("explain")
+                    if ex:
+                        for f, what in (("why", "what is wrong"), ("right", "what is right"), ("tip", "a tip for next time")):
+                            if not ex.get(f):
+                                err.append(f"{tag}: explain.{f} is missing ({what})")
+                        if "crop" in ex and not valid_box(ex["crop"]):
+                            err.append(f"{tag}: explain.crop {ex['crop']} must be [x, y, w, h] in percent inside the page")
+                    elif explain:
+                        warn.append(f"{tag}: deduction '{r}' has no explain (references/grading.md section 5)")
                 if "box" in m:
                     b = m["box"]
-                    if len(b) != 4 or b[2] <= 0 or b[3] <= 0 or b[0] < 0 or b[1] < 0 or b[0] + b[2] > 100.5 or b[1] + b[3] > 100.5:
+                    if not valid_box(b):
                         err.append(f"{tag}: box {b} must be [x, y, w, h] in percent inside the page")
                     if not 1 <= int(m.get("page", 0)) <= n_pages:
                         err.append(f"{tag}: page {m.get('page')} not in 1..{n_pages}")
@@ -120,6 +136,11 @@ def validate(st, n_pages, exercises_below=60):
     for n in st.get("notes", []):
         if "box" in n and not 1 <= int(n.get("page", 0)) <= n_pages:
             err.append(f"note on page {n.get('page')} not in 1..{n_pages}")
+    for n in st.get("name_boxes", []):
+        if not valid_box(n.get("box", [])) or not 1 <= int(n.get("page", 0)) <= n_pages:
+            err.append(f"name_boxes: {n} needs a page in 1..{n_pages} and a box in percent")
+    if hide_names and "name_boxes" not in st:
+        warn.append("initials mode: add name_boxes over the handwritten name on the pages ([] when no page shows it)")
     return err, warn
 
 
@@ -160,6 +181,21 @@ td.red { color: #c62828; }
 .lb .p { direction: ltr; unicode-bidi: isolate; font-weight: 800; margin-left: 1.2mm; display: inline-block; white-space: nowrap; }
 .lb.blue { color: #0d47a1; border-color: #1565c0; }
 .ok { position: absolute; color: #2e7d32; font: 800 20pt Heebo, Arial, sans-serif; line-height: 1; transform: translate(-50%, -50%); }
+.hide { position: absolute; background: #fff; border: 1px solid #ccc; }
+.exp { direction: rtl; font-size: 10pt; line-height: 1.45; padding: 2mm 4mm; break-before: page; }
+.exp h1 { font-size: 17pt; margin: 0 0 1mm; color: #2a1650; }
+.exp .sub { color: #555; margin-bottom: 2mm; }
+.exp td:first-child { white-space: nowrap; font-weight: 700; color: #4a2a7f; }
+.exp td.bad { background: #fff4f0; } .exp td.right { background: #f1faf2; } .exp td.tip { background: #fff9e8; }
+.exp .f { direction: ltr; unicode-bidi: isolate; text-align: right; font-weight: 600; }
+.ec { border: 1px solid #ddd3ee; border-radius: 3mm; padding: 2.5mm 4mm; margin-top: 4mm; break-inside: avoid; }
+.ec h2 { font-size: 12pt; margin: 0 0 1.5mm; color: #2a1650; }
+.ec .r { border-radius: 2mm; padding: 1.2mm 3mm; margin-top: 1.5mm; }
+.ec .bad { background: #fff4f0; } .ec .right { background: #f1faf2; } .ec .tip { background: #fff9e8; }
+.ec .bad > b { color: #c62828; } .ec .right > b { color: #1b5e20; } .ec .tip > b { color: #8a5a00; }
+.shot { text-align: center; margin: 1.5mm 0; line-height: 0; }
+.shot > span { position: relative; display: inline-block; overflow: hidden; border: 1px solid #bbb; border-radius: 2mm; }
+.shot img { display: block; max-width: 125mm; max-height: 75mm; }
 .stamp { position: absolute; left: 1.5%; top: 1%; width: 17mm; height: 17mm; border-radius: 50%; border: 2.6px solid #c62828;
          color: #c62828; background: rgba(255,255,255,.9); font: 800 15pt Heebo, Arial, sans-serif; display: flex;
          align-items: center; justify-content: center; line-height: 1; }
@@ -216,12 +252,63 @@ def page_overlay(st, page_no, unit="points"):
             else:
                 items.append(f'<div class="nt" style="left:{x}%;top:{y}%;width:{w}%;height:{h}%"></div>')
                 items.append(f'<div class="lb blue" style="{label_css(n["box"], n.get("label_at"))}">{bidi(n.get("text", ""))}</div>')
+    for n in st.get("name_boxes", []):
+        if int(n["page"]) == page_no:
+            x, y, w, h = n["box"]
+            items.insert(0, f'<div class="hide" style="left:{x}%;top:{y}%;width:{w}%;height:{h}%"></div>')
     if page_no == 1:
         items.append(f'<div class="stamp">{esc(st["total"])}</div>')
     return "".join(items)
 
 
-def cover(st, key):
+def crop_box(box, crop=None):
+    """The part of the page shown next to an explanation: the given crop, or the circle with room around it so the
+    student recognizes the place (at least 45% of the page wide and 14% high)."""
+    if crop:
+        return crop
+    x, y, w, h = box
+    cw, ch = min(100, max(45, w + 12)), min(100, max(14, h + 8))
+    return [min(max(0, x + w / 2 - cw / 2), 100 - cw), min(max(0, y + h / 2 - ch / 2), 100 - ch), cw, ch]
+
+
+def snapshot(m, pages, hidden):
+    """A photo of the mistake, cut from the student's page, with the same red circle."""
+    if "box" not in m:
+        return ""
+    cx, cy, cw, ch = crop_box(m["box"], (m.get("explain") or {}).get("crop"))
+    place = lambda b: (f"left:{100 * (b[0] - cx) / cw:.2f}%;top:{100 * (b[1] - cy) / ch:.2f}%;"
+                       f"width:{100 * b[2] / cw:.2f}%;height:{100 * b[3] / ch:.2f}%")
+    cover_name = "".join(f'<i class="hide" style="{place(n["box"])}"></i>' for n in hidden if int(n["page"]) == int(m["page"]))
+    inset = f"inset({cy:.2f}% {100 - cx - cw:.2f}% {100 - cy - ch:.2f}% {cx:.2f}%)"
+    return (f'<div class="shot"><span><img src="{pages[int(m["page"]) - 1].name}" style="object-view-box:{inset}">'
+            f'{cover_name}<i class="mk" style="{place(m["box"])}"></i></span></div>')
+
+
+def explanations(st, pages, unit):
+    """The closing pages of the student's PDF: a table of all explained mistakes, then a card for each one."""
+    found = [(q, p, m) for q in st["questions"] for p in q.get("parts", []) for m in p.get("marks", [])
+             if m.get("kind", "deduct") == "deduct" and m.get("explain")]
+    if not found:
+        return ""
+    rows, cards = [], []
+    for q, p, m in found:
+        e, tag = m["explain"], f'{esc(q["q"])}{esc(p["part"])}'
+        pts = f'<span class="num">{esc("−" + fmt(abs(float(m["points"]))))}{share(m, p, q, unit)}</span>'
+        wrote = f'<div>{bidi(e["wrote"])}</div>' if e.get("wrote") else ""
+        rows.append(f'<tr><td>{tag}</td><td class="bad">{bidi(m["reason"])}</td><td class="right">{text_lines(e["right"])}</td>'
+                    f'<td class="tip">{text_lines(e["tip"])}</td></tr>')
+        cards.append(f'<div class="ec"><h2>שאלה {esc(q["q"])} סעיף {esc(p["part"])}: {bidi(m["reason"])} ({pts})</h2>'
+                     f'{snapshot(m, pages, st.get("name_boxes", []))}'
+                     + (f'<div class="r"><b>מה כתבת:</b>{wrote}</div>' if wrote else "")
+                     + f'<div class="r bad"><b>למה זה לא נכון:</b>{text_lines(e["why"])}</div>'
+                     f'<div class="r right"><b>מה נכון:</b>{text_lines(e["right"])}</div>'
+                     f'<div class="r tip"><b>טיפ לפעם הבאה:</b>{text_lines(e["tip"])}</div></div>')
+    return (f'<div class="exp"><h1>הסבר הטעויות</h1><div class="sub">קודם טבלה של כל הטעויות, ואחריה הסבר לכל אחת עם צילום '
+            f'המקום המדויק מהמבחן.</div><table><tr><th style="width:9%">סעיף</th><th style="width:25%">מה הטעות</th><th>מה נכון</th>'
+            f'<th>טיפ לפעם הבאה</th></tr>{"".join(rows)}</table>{"".join(cards)}</div>')
+
+
+def cover(st, key, name):
     title = key.get("title", "") if key else ""
     counted = st.get("counted") or [q["q"] for q in st["questions"]]
     unit = deduction_unit(key)
@@ -257,7 +344,9 @@ def cover(st, key):
         mode += (" ההורדות מוצגות בנקודות ובאחוזים מהסעיף; האחוז ליד הניקוד הוא החלק מהסעיף או מהשאלה שהתקבל."
                  if unit == "percent_part" else
                  " ההורדות מוצגות בנקודות ובאחוזים מהשאלה; האחוז ליד הניקוד הוא החלק מהסעיף או מהשאלה שהתקבל.")
-    who = esc(st.get("student") or st.get("label") or st.get("id"))
+    who = esc(name)
+    if any(m.get("explain") for q in st["questions"] for p in q.get("parts", []) for m in p.get("marks", [])):
+        mode += " בסוף הקובץ יש הסבר לכל טעות וטיפ לפעם הבאה."
     cls = f'<div>כיתה: {esc(st["class"])}</div>' if st.get("class") else ""
     # this PDF goes to the student: no AI estimate, no teacher flags, no talk questions (they are in the class summary),
     # but what the student did well and what to work on
@@ -281,8 +370,12 @@ def build(folder, sid, check_only):
     st = load_json(data / f"{sid}.json")
     pages = sorted(pages_dir(folder, sid).glob("p[0-9][0-9].*"))
     key = load_json(data / "key.json") if (data / "key.json").exists() else {}
-    err, warn = validate(st, len(pages), (key.get("policy") or {}).get("exercises_below", 60))
-    unit = (key.get("policy") or {}).get("deduction_unit")
+    policy = key.get("policy") or {}
+    err, warn = validate(st, len(pages), policy.get("exercises_below", 60), bool(policy.get("explain_errors")),
+                         name_display(key) == "initials")
+    if policy.get("name_display") and policy["name_display"] not in NAME_DISPLAY:
+        err.append(f"key.json policy.name_display '{policy['name_display']}' must be one of {', '.join(NAME_DISPLAY)}")
+    unit = policy.get("deduction_unit")
     if unit and unit not in UNITS:
         err.append(f"key.json policy.deduction_unit '{unit}' must be one of {', '.join(UNITS)}")
     for w in warn:
@@ -294,14 +387,18 @@ def build(folder, sid, check_only):
     if check_only:
         print(f"  {sid} ok: total {st['total']}, ai {st['ai']['score']}")
         return True
-    body = credit_mark() + cover(st, key)       # invisible credit; the student sees no stamp
+    name = display_names(folder, key)[sid]
+    body = credit_mark() + cover(st, key, name)       # invisible credit; the student sees no stamp
     for i, img in enumerate(pages, 1):
         body += (f'<section class="pg"><div class="frame"><img src="{img.name}">'
                  f'<div class="ov">{page_overlay(st, i, deduction_unit(key))}</div></div></section>')
-    html_text = (f'<!doctype html><html lang="he"><head><meta charset="utf-8"><title>{esc(st.get("student") or sid)}</title>'
+    body += explanations(st, pages, deduction_unit(key))
+    html_text = (f'<!doctype html><html lang="he"><head><meta charset="utf-8"><title>{esc(name)}</title>'
                  f'{FONTS}<style>{CSS}</style></head><body>{body}</body></html>')
-    name = safe_name(st.get("student") or st.get("label") or sid)
-    pdf = out_dir(folder) / f"{name} - בדוק.pdf"
+    pdf = out_dir(folder) / f"{safe_name(name)} - בדוק.pdf"
+    old = out_dir(folder) / f"{safe_name(st.get('student') or sid)} - בדוק.pdf"
+    if old != pdf and old.exists():
+        print(f"  {sid} note: an earlier file with the full name is still there: {old.name}")
     html_to_pdf(html_text, pages_dir(folder, sid) / "marked.html", pdf)
     print(f"  {sid} -> {pdf.relative_to(folder)}  (score {st['total']}, ai {st['ai']['score']})")
     return True

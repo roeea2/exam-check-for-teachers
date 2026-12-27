@@ -18,7 +18,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from annotate import ai_level  # noqa: E402
 from common import (CREDIT_CSS, FONTS, POINTS_BY, UNITS, bidi, credit_line, credit_mark, credit_stamp,  # noqa: E402
-                    data_dir, deduction_unit, esc, fmt, html_to_pdf, load_json, out_dir, pct, pct_of)
+                    data_dir, deduction_unit, display_names, esc, fmt, html_to_pdf, load_json, NAME_DISPLAY,
+                    name_display, out_dir, pct, pct_of, safe_name, text_lines)
 
 CSS = """
 @page { size: A4; margin: 12mm 12mm 12mm 12mm; }
@@ -72,23 +73,25 @@ BUCKETS = [(0, 54, "0-54"), (55, 64, "55-64"), (65, 74, "65-74"), (75, 84, "75-8
 
 
 def students(folder):
+    """Every student in id order, with "student" set to the name to print (full or initials, key.json policy)."""
     files = load_json(data_dir(folder) / "files.json")
+    key_file = data_dir(folder) / "key.json"
+    names = display_names(folder, load_json(key_file) if key_file.exists() else {})
     out = []
     for s in files["students"]:
         p = data_dir(folder) / f"{s['id']}.json"
         if p.exists():
             st = load_json(p)
             st.setdefault("id", s["id"])
+            st["student"] = names[s["id"]]
             out.append(st)
         else:
-            out.append({"id": s["id"], "student": s["name"] or s["label"], "missing": True})
+            out.append({"id": s["id"], "student": names[s["id"]], "missing": True})
     return out
 
 
 def solution_lines(e):
-    """A solution line that starts with "f:" is a formula, printed left to right."""
-    return "".join(f"<div class='f'>{esc(x[2:].strip())}</div>" if x.startswith("f:") else f"<div>{bidi(x)}</div>"
-                   for x in e.get("solution", []))
+    return text_lines(e.get("solution", []))
 
 
 def exercise_html(e, with_solution=False):
@@ -297,6 +300,8 @@ def key_pdf(folder):
     rules.insert(0, ("יחידת ההורדה", UNITS[unit] + ("" if unit == "points" else ": ליד כל הורדה מופיעים הנקודות והאחוז")))
     if mode:
         rules.insert(0, ("מה נבדק", mode))
+    if pol.get("name_display"):
+        rules.append(("שם התלמיד בקבצים", NAME_DISPLAY[name_display(key)]))
     extra = {"best": "נספרות השאלות הטובות ביותר", "first": "נספרות השאלות הראשונות לפי הסדר"}.get(pol.get("extra_questions"))
     if extra:
         rules.append(("תלמיד שענה על יותר שאלות מהנדרש", extra))
@@ -363,7 +368,7 @@ def followup_pdf(folder, ids=None):
         title = key.get("title", "")
         body = (f"<h1>המשך עבודה: {esc(name)}</h1><div class='sub'>ציון במבחן: <span class='num'>{esc(s['total'])}</span>"
                 f"{(' · ' + esc(title)) if title else ''}. דף לפגישה עם התלמיד/ה.</div>{''.join(out)}{sol_html}")
-        pdf = out_dir(folder) / f"המשך עבודה - {name}.pdf"
+        pdf = out_dir(folder) / f"המשך עבודה - {safe_name(name)}.pdf"
         html_to_pdf(f'<!doctype html><html lang="he"><head><meta charset="utf-8"><title>המשך עבודה</title>{FONTS}'
                     f'<style>{CSS}{FOLLOW_CSS}</style></head><body>{credit_mark()}{body}</body></html>', data_dir(folder) / f"followup-{s['id']}.html", pdf)
         print(f"wrote {pdf.relative_to(folder)}")

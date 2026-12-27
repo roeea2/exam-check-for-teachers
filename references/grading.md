@@ -204,6 +204,21 @@ impersonal form ("כדאי לחזור על"). No imperatives (they are gendered)
 where words do the job ("לפי משפט פיתגורס משני הרכיבים"): a root or a sum of terms can come out in the wrong order
 in Hebrew text. Short values with units ("t = 4 s", "24 m/s") are fine.
 
+### Explain every mistake (`explain` on each deduction, when `policy.explain_errors` is true)
+
+The label on the page is 4-6 words; `explain` is where the student learns. For every deduction, in Hebrew:
+
+* `wrote` (optional): what the student did, in a neutral line, when the photo alone does not show it.
+* `why`: why it is wrong, about this answer and not a general rule ("כך מוצאים חיתוך עם הציר. בקיצון השיפוע הוא אפס").
+* `right`: the right step and the right value for this part, with the short calculation as `f:` lines.
+* `tip`: one habit that would have caught this mistake, that can be done in the exam in under a minute ("להציב את
+  הנקודה בנגזרת: אם לא יצא 0, היא לא קיצון"). Not "לשים לב" or "לתרגל יותר".
+
+Same language rules as above. Use only what the class has learned. When a later deduction is the same mistake carried
+forward, say so and point to the first one instead of explaining it again. For a skipped part, `why` is "הסעיף לא נענה"
+and `right` gives the short solution. Explanations that repeat across students can be copied, but check that each
+one fits what this student wrote.
+
 ### The teacher's plan with each student (`followup`, summary only)
 
 The teacher can give each student a short talk and a personal correction quiz that earns back some points. For
@@ -238,9 +253,29 @@ Read <skill>/references/grading.md, <skill>/references/marking.md, <skill>/refer
 Write <folder>/בדיקה/נתונים/<id>.json in the schema, then run
   python3 <skill>/scripts/annotate.py "<folder>" <id> --check
 and fix every ERROR. Do not write the PDF. Do not open other students' files. Reasons in Hebrew, 4-5 words.
-Write strengths, to_improve and followup for the student (grading.md section 5).
+Write strengths, to_improve and followup for the student, and explain on every deduction if policy.explain_errors
+is true (grading.md section 5). If policy.name_display is "initials": write the student's initials (רועי איזמן is ר.א)
+instead of the name everywhere, including your report, and add name_boxes over the handwritten name.
 Report back: the student's name, total, ai score, and any deduction you were unsure about.
 ```
 
 After all subagents finish: run `annotate.py --all --check`, compare the same part across students (same mistake,
 same points), adjust `common_deductions` and the outliers, then build the PDFs.
+
+## 7. The full solution for the class (when `policy.class_solution` is true)
+
+The key is written for the grader. This booklet is written for a student who got the part wrong and reads it alone
+at home. For every part, including the easy ones:
+
+* `find` and `given`: in your own words, with the values read off a figure and where they come from.
+* `formula`: as printed on the class's formula sheet. `why`: how a student could know to choose it here.
+* `steps`: formula, substitution with numbers, result with units. One idea per line, and no step that needs guessing. Where
+  a quick second way exists (area under the graph, substituting back), add it as a check.
+* `figure`: whenever the part asks for a drawing, and whenever a drawing is how one would solve it (forces, a circuit,
+  components of a vector, the path).
+* `mistake`: the most common one in this class for that part: count the `reason` of the marks over the students' JSON files. Describe
+  the mistake and why it is wrong. Never a name, a grade, a number of students or a hint of who did it.
+* `tip`: one habit that takes under a minute in the exam and would have caught it.
+
+Take the values from key.json, which was already verified, and use only the mathematics and physics of that grade and of
+what this teacher teaches. Points and deduction rules stay out: they are the teacher's.

@@ -24,6 +24,9 @@ none and the skill's own Ministry of Education sheet is used), and `students`, e
     "points_by": "approved",
     "extra_questions": "best",
     "carry_forward": true,
+    "name_display": "full",
+    "explain_errors": true,
+    "class_solution": true,
     "rules": [
       {"case": "חוסר נימוק כשהשאלה ביקשה לנמק", "deduct": "חצי מהסעיף"},
       {"case": "טעות חישוב כשהדרך נכונה", "deduct": "נקודה אחת"},
@@ -65,6 +68,9 @@ none and the skill's own Ministry of Education sheet is used), and `students`, e
 * `policy.rules`: the teacher's answers from SKILL.md section 2, in Hebrew, one rule per case (a custom rule
   typed in "Other" goes in as written). `extra_questions` is `best` or `first`; `carry_forward` false means
   the teacher wants a carried-forward error deducted in every part. `report.py key` prints the rules.
+* `policy.name_display`: `full` (default) or `initials` (רועי איזמן is printed as ר.א everywhere; SKILL.md "Student
+  names"). `policy.explain_errors`: true when every deduction needs an `explain`; `--check` then warns about each
+  one without it. `policy.class_solution`: true when the teacher wants the full solution booklet (solution.json).
 * `common_deductions` grows while you grade: the same mistake gets the same deduction for every student, and
   its points must follow `policy.rules`.
 * `answer` holds the final values (with the formula sheet's constants, and g = 10 unless told otherwise); keep the computation that proves
@@ -84,7 +90,11 @@ none and the skill's own Ministry of Education sheet is used), and `students`, e
      "parts": [
        {"part": "א", "max": 8, "score": 7,
         "marks": [
-          {"kind": "deduct", "points": -1, "reason": "חסר הסבר למקור 75", "page": 2, "box": [23, 16, 9, 6]},
+          {"kind": "deduct", "points": -1, "reason": "חסר הסבר למקור 75", "page": 2, "box": [23, 16, 9, 6],
+           "explain": {"wrote": "הצבת 75 בנוסחה בלי לכתוב מאיפה הוא הגיע.",
+                       "why": "בלי מקור אי אפשר לדעת אם הדרך נכונה.",
+                       "right": ["כותבים את החישוב שנותן את המספר:", "f: 1500·0.05 = 75"],
+                       "tip": "ליד כל מספר שלא נתון בשאלה לכתוב מאיפה הוא."}},
           {"kind": "ok", "page": 1, "box": [31, 72, 30, 5]}
         ]},
        {"part": "ו", "max": 3, "score": 0,
@@ -115,6 +125,7 @@ none and the skill's own Ministry of Education sheet is used), and `students`, e
                    "solution": ["המרחק הוא השטח מתחת לגרף המהירות.", "f: x = 6·3 + ½·2·6 = 24 m"]}]
   },
   "notes": [{"kind": "note", "page": 4, "box": [10, 40, 30, 6], "text": "סימון של המורה, לא נבדק"}],
+  "name_boxes": [{"page": 1, "box": [60, 4, 30, 4]}],
   "similar_to": []
 }
 ```
@@ -142,9 +153,65 @@ Rules `annotate.py` enforces:
   optional above it. They print in the summary card and in the follow-up sheet (`report.py followup`); a solution
   line that starts with `f:` is printed as a left-to-right formula line.
 
+* `explain` on a deduction (grading.md section 5): `why`, `right` and `tip` are required, `wrote` is optional. Each is
+  a string or a list of lines (`wrote`: a string), and a line that starts with `f:` is a left-to-right formula. The
+  student's PDF then ends with "הסבר הטעויות": a table of the mistakes and a card for each, with a photo cut around
+  the mark's `box`. `crop: [x, y, w, h]` (percent) picks a different part of the page for the photo; a mark
+  without a box gets a card without a photo.
+* `name_boxes`: where the handwritten name is, one box per page that shows it. A white box covers it in the marked
+  PDF. Needed in `initials` mode; `[]` means no page shows the name.
+
 Mark kinds: `deduct` (red circle and label with the points and the reason), `ok` (green check at the right edge
 of the box, optional), `note` (blue dashed box with `text`, no points). A deduction without a box (for a part the
 student skipped and no natural place on the page) appears on the cover page only. `label_at: [x, y]` puts the
 label's top-right corner at that point when the automatic place (under the circle) covers writing;
 `label_at: [x, y, "left"]` puts its top-left corner there (for a free space to the right of the circle).
 `label_w: 16` limits the label to 16% of the page width so it wraps into a narrow margin.
+
+## solution.json (the full solution for the class, when `policy.class_solution` is true)
+
+```json
+{
+  "title": "מבחן במכניקה",
+  "questions": [
+    {"q": 1, "topic": "גרף מהירות-זמן",
+     "given": ["הגרף מהמבחן. הכיוון החיובי הוא כיוון התנועה."],
+     "figure": {"page": 1, "crop": [20, 33, 64, 25]},
+     "parts": [
+       {"part": "ב",
+        "find": "המרחק עד העצירה.",
+        "given": "2 שניות במהירות 24 m/s, ואז 4 שניות של האטה עם a = −6 m/s².",
+        "formula": "x = x_0 + v_0·t + ½·a·t²",
+        "why": "התאוצה משתנה ברגע 2 s, ולכן מחשבים כל קטע לחוד.",
+        "steps": ["#קטע ראשון", "f: x_1 = 24·2 = 48 m", "#קטע שני", "f: x_2 = 24·4 + ½·(−6)·4² = 48 m",
+                  "f: a = {0 − 24|6 − 2} = −6 m/s²"],
+        "figure": {"caption": "השטח מתחת לגרף הוא המרחק.",
+                   "plot": {"x": {"min": 0, "max": 8, "step": 1, "name": "t(s)"},
+                            "y": {"min": 0, "max": 30, "step": 6, "name": "v(m/s)"},
+                            "fill": [{"points": [[0, 24], [2, 24], [6, 0], [0, 0]]}],
+                            "series": [{"points": [[0, 24], [2, 24], [6, 0]], "color": "red"},
+                                       {"poly": [0, 3], "from": 0, "to": 8, "color": "blue", "dash": true}],
+                            "guides": [[4, 12]],
+                            "dots": [{"at": [4, 12], "text": "(4, 12)", "shift": [34, 4]}],
+                            "labels": [{"at": [1, 24], "text": "א", "color": "red"}]}},
+        "answer": "96 m",
+        "mistake": "להציב בקטע השני 6 s במקום 4 s. מציבים כמה זמן נמשך הקטע.",
+        "tip": "לחשב שוב כשטח מתחת לגרף ולהשוות."}
+     ]}
+  ]
+}
+```
+
+* Every part of key.json appears, with all the fields above except `figure`. A part that needs no formula has
+  `no_formula` (one line that says what is used instead) in place of `formula`.
+* `find`, `given`, `why`, `steps` and `answer` take a string or a list of lines; `formula` a string or a list. A line
+  that starts with `f:` is a left-to-right formula, and one that starts with `#` is a small heading. For a part with
+  (1) and (2), write `answer` as two lines.
+* Formula writing: `{a|b}` is a stacked fraction, `x_0` and `v_[max]` are subscripts (only `x_0` style inside a
+  sentence), minus is `−`, times is `·`, "therefore" is `⟹`.
+* `figure`: one or a list. `plot` draws a graph; a series is straight segments (`points`) or a polynomial (`poly`,
+  lowest power first, on `from`..`to`), and any other curve is many computed `points`. `svg` is a file name in the
+  data folder (free-body diagrams, circuits, ray diagrams: draw to scale from the numbers, font set in the file). `page` with `crop` (percent) shows a
+  piece of the exam page. Colors: red, blue, green, purple, gray, ink. `shift` moves a label, in pixels.
+* `--check` recomputes every equality between two plain numbers or arithmetic expressions. It does not check algebra,
+  physics or words.

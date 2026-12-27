@@ -26,6 +26,11 @@ deductions also gets a check on a final answer that is right (with the student's
 per part; a box around one line (3-5% high) puts the check at its right edge. `annotate.py --check` warns about a
 full-points part with no check.
 
+The photo in "הסבר הטעויות" is cut around the same box, so a box in the wrong place is wrong twice. When the photo
+misses something the student needs to see (the line above, the whole graph), set `explain.crop`.
+
+In initials mode, read `name_boxes` from the grid too: usually the top line of every page.
+
 ## Check the result
 
 After `annotate.py`, render the marked PDF pages and look at every page that has marks:
@@ -35,7 +40,7 @@ pdftoppm -r 70 -png "<folder>/בדיקה/<name> - בדוק.pdf" <scratch>/m
 ```
 
 Fix: a circle in the wrong place (re-read the grid), a label covering the student's writing or another label
-(`label_at`), a label cut at the page edge. The cover page must show the same total as the stamp on page 1.
+(`label_at`), a label cut at the page edge. In initials mode, also look at every page for a name that is still visible. The cover page must show the same total as the stamp on page 1.
 
 ## Rotated or sideways photos
 

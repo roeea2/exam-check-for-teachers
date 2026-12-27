@@ -1,6 +1,6 @@
 ---
 name: exam-check-for-teachers
-description: Grades students' handwritten physics exams from scans or phone photos, in Hebrew. The teacher puts one exam and many students' solutions in a folder; the skill first asks how to grade (who sets each part's points, how much to take off for each kind of mistake, in points or in percent of the part or question), builds and verifies an answer key to match, grades every student 0-100 by the exam's points, circles each error on the student's own page with the points taken off and a 4-5 word Hebrew reason, estimates for each student how likely the exam was solved with an AI model (0-100, 100 = AI for sure) with the evidence, and writes a marked PDF per student that can be sent to the student (no AI estimate or teacher notes in it) plus a teacher-only class summary (PDF and Excel CSV) with each student's AI estimate and the points to check. Use it whenever a teacher asks to check, grade or mark exams or quizzes (לבדוק מבחנים, בדיקת מבחן, לתת ציון, לסמן טעויות, מחוון, בוחן, מחברות בחינה), to grade scanned or photographed student work, or to check whether a student used AI or ChatGPT on a test, even if they do not mention a folder.
+description: Grades students' handwritten physics exams from scans or phone photos, in Hebrew. The teacher puts one exam and many students' solutions in a folder; the skill first asks how to grade (who sets each part's points, how much to take off for each kind of mistake, in points or in percent of the part or question), builds and verifies an answer key to match, grades every student 0-100 by the exam's points, circles each error on the student's own page with the points taken off and a 4-5 word Hebrew reason, explains every mistake (a photo of the exact place, what is wrong, what is right and a tip for next time), names students in full or by initials as the teacher chooses, can write a full worked solution booklet for the whole class (every part step by step with figures, the common mistake and a tip), estimates for each student how likely the exam was solved with an AI model (0-100, 100 = AI for sure) with the evidence, and writes a marked PDF per student that can be sent to the student (no AI estimate or teacher notes in it) plus a teacher-only class summary (PDF and Excel CSV) with each student's AI estimate and the points to check. Use it whenever a teacher asks to check, grade or mark exams or quizzes (לבדוק מבחנים, בדיקת מבחן, לתת ציון, לסמן טעויות, מחוון, בוחן, מחברות בחינה), to grade scanned or photographed student work, or to check whether a student used AI or ChatGPT on a test, even if they do not mention a folder.
 ---
 
 # Exam check for teachers
@@ -17,8 +17,8 @@ Building PDFs loads the Heebo font from Google Fonts.
 Student work is private and belongs to minors: keep every file inside the teacher's workspace, never upload pages
 or names anywhere, and if the workspace is a git repository make sure the exam folder is in its .gitignore.
 
-Two audiences, two kinds of file. The marked PDF (`<name> - בדוק.pdf`) goes to the student: score, deductions and
-the circled pages only. The AI estimate, the talk questions and the `flags` (לבדיקת המורה) are for the teacher and
+Two audiences, two kinds of file. The marked PDF (`<name> - בדוק.pdf`) goes to the student: score, deductions,
+the circled pages and the explanation of every mistake. The AI estimate, the talk questions and the `flags` (לבדיקת המורה) are for the teacher and
 appear only in the class summary (`סיכום ציונים.pdf`), one card per student. Never put them back in the student's PDF.
 
 Credit: the class summary carries a RoeeAI stamp (top of the first page) and a closing credit line. The student's
@@ -109,19 +109,26 @@ Round 3:
    סעיף שבו היא מופיעה".
 4. "תשובה סופית נכונה בלי דרך או חישוב": "חצי מהסעיף (מומלץ)" / "ניקוד מלא" / "אפס".
 
-Round 4 (only what applies; add it to round 3 when questions were skipped):
-1. "מספר או צעד בלי הסבר מאיפה הגיעו": the table's value "(מומלץ)" / "לא להוריד".
-2. Only if the exam says "choose N of M": "תלמיד שענה על יותר שאלות מהנדרש": "לספור את הטובות ביותר
+Round 4 (at most 4 questions in one call, so question 5 goes in a call of its own; questions 1 to 3 always, the others only when they apply):
+1. "איך לשמור את שם התלמיד בקבצים?": "שם מלא" / "רק ראשי תיבות, למשל רועי איזמן יופיע כ-ר.א". No recommended
+   option: it is the teacher's privacy decision. Write it to `policy.name_display` (`full` / `initials`).
+2. "להוסיף לקובץ של התלמיד הסבר לכל טעות, עם צילום המקום מהמבחן, מה נכון וטיפ לפעם הבאה?": "כן (מומלץ)" / "לא,
+   רק הסימון על הדף". Write it to `policy.explain_errors` (true / false).
+3. "להכין גם פתרון מלא של המבחן לכל הכיתה, עם הסבר לכל סעיף, טעות נפוצה וטיפ?": "כן (מומלץ)" / "לא". Write it to
+   `policy.class_solution` (true / false).
+4. "מספר או צעד בלי הסבר מאיפה הגיעו": the table's value "(מומלץ)" / "לא להוריד".
+5. Only if the exam says "choose N of M": "תלמיד שענה על יותר שאלות מהנדרש": "לספור את הטובות ביותר
    (מומלץ)" / "לספור את הראשונות לפי הסדר במחברת".
 
 If the teacher chose "רק את התשובה הסופית", skip the questions about the work (round 2 questions 3-4, round 3
-questions 3-4 and round 4 question 1): a part is right (full points) or wrong (zero), and a part that asks to
+questions 3-4 and round 4 question 4): a part is right (full points) or wrong (zero), and a part that asks to
 explain is graded on the explanation, which is its answer. With "קודם התשובה", ask everything: the method rules
 decide the partial credit of a wrong answer. In every mode, a right final answer that does not follow from the
 written work still goes to `flags` and to `ai_signs`.
 
 Then change the key to match the answers: write them into key.json `policy` (`grading_mode`, `deduction_unit`,
-`points_by`, `rules` in the teacher's own unit and words, `extra_questions`, `carry_forward`;
+`points_by`, `rules` in the teacher's own unit and words, `extra_questions`, `carry_forward`, `name_display`,
+`explain_errors`, `class_solution`;
 references/schemas.md), set each part's `max` to the approved points, and convert every `common_deductions` entry
 to points from its rule (in a percent unit: points = percent × the part's or the question's points, to two
 decimals). Rebuild the key PDF (`report.py key`), confirm the rules to the teacher in two or three Hebrew lines,
@@ -145,7 +152,7 @@ students. Ask for anything missing before going on:
   uses another sheet, ask them to add it (a file or folder with "נוסחאות" or "נוסחאון" in its name);
 * photos that cannot be grouped by student: put each student's photos in a folder named after the student.
 
-Look at the exam's first page to see whether it says "choose N of M" (for round 3).
+Look at the exam's first page to see whether it says "choose N of M" (for round 4).
 
 ## 3. Build and verify the key
 
@@ -172,6 +179,10 @@ For each student (yourself for up to 3, otherwise one grader subagent per studen
    for a short talk with the student. These and `flags` go to the teacher's summary only, never to the student.
 5. Write what the student reads: `strengths` (what was done well) and `to_improve` (the concepts behind the
    main mistakes, each explained in one line), in Hebrew to the student (`references/grading.md` section 5).
+   With `policy.explain_errors`, also write `explain` on every deduction (what is wrong, what is right, a tip for
+   next time; `references/grading.md` section 5). annotate.py cuts the photo of the place from the page by itself.
+   With `policy.name_display` = `initials`, write only initials in `student` and in every text, and add
+   `name_boxes` over the handwritten name on the pages ("Student names" below).
 6. Write the teacher's plan `followup`: a short talk, a correction quiz that returns some points (a third of what
    was lost in each retried part), practice and what to find out. Under 60, add `exercises`: one per item of
    `to_improve`, with full solutions. It goes to the teacher's summary and follow-up sheet only.
@@ -180,6 +191,18 @@ For each student (yourself for up to 3, otherwise one grader subagent per studen
 Then compare the class: the same part across students (consistent points), and unusual shared mistakes or wording
 (`similar_to`).
 
+### Student names (`policy.name_display`)
+
+`initials`: the first letter of the first name, a period, and the first letter of the next word (רועי איזמן is
+ר.א). The scripts apply it to file names, the cover, the PDF title, the summary, the CSV and the follow-up sheets;
+two students with the same initials become ר.א and ר.א 2, in id order. The handwritten name still shows on the scan,
+so mark it in `name_boxes`: a white box covers it on the page and in the photos of mistakes. Tell the teacher what
+initials do not change: the original scans, `files.json` and the page images keep the full name (that is how the
+teacher matches ר.א 2 to a student), and the white box only covers the name, it does not erase it from the image inside
+the PDF. In your report to the teacher, use the initials too, with the file each one came from when two are alike.
+If the teacher switches to initials after PDFs were built, annotate.py names the old full-name file; ask before
+deleting it, and rebuild the follow-up sheets as well.
+
 ## 5. Build the reports and look at them
 
 ```
@@ -187,6 +210,20 @@ python3 scripts/annotate.py "<exam folder>" --all          # בדיקה/<name> -
 python3 scripts/report.py "<exam folder>" summary          # בדיקה/סיכום ציונים.pdf (teacher only) + סיכום ציונים.csv
 python3 scripts/report.py "<exam folder>" followup [s03]   # בדיקה/המשך עבודה - <name>.pdf: a sheet for meeting the student
 ```
+
+### The full solution for the class (`policy.class_solution`)
+
+One booklet, the same for every student, so it is written and checked once, after the grading (then the common mistakes
+are the ones this class really made). Write `נתונים/solution.json` (`references/schemas.md`) by the rules in
+`references/grading.md` section 7, then:
+
+```
+python3 scripts/solution.py "<exam folder>" --check        # every part there, arithmetic recomputed, no student names
+python3 scripts/solution.py "<exam folder>"                # בדיקה/פתרון מלא.pdf
+```
+
+Render every page and look at it: signs, subscripts, graphs, page breaks. When you hand it over, remind the teacher
+not to send it before every student has taken the exam, including the makeup date (מועד ב׳).
 
 Render the marked pages (`references/marking.md`, "Check the result") and look at every page with marks for at
 least the first two students and a sample of the rest. Fix boxes and labels, rebuild.
@@ -199,7 +236,7 @@ least the first two students and a sample of the rest. Fix boxes and labels, reb
   not proof.
 * Anything for the teacher to check (unreadable lines, a key value they gave that looks wrong).
 * Links to `בדיקה/סיכום ציונים.pdf` (teacher only: the AI estimate and points to check for every student), the
-  CSV, the key and the marked PDFs (ready to send to the students).
+  CSV, the key, the marked PDFs (ready to send to the students) and `בדיקה/פתרון מלא.pdf` if it was asked for.
 
 If the teacher disagrees with a deduction, change that student's JSON (and `common_deductions` if it applies to
 everyone), rerun `annotate.py` for the affected students and `report.py summary`.
@@ -220,9 +257,11 @@ exercises, what to find out, and the solutions on the last page.
   exam folder (with `פתרונות/`) for the teacher to fill.
 * `scripts/prepare_pages.py`: page images (any scan size, photos, HEIC, Word) and percent locator grids.
 * `scripts/annotate.py`: validate a grading JSON and build the marked PDF for the student (cover page with the
-  score and deductions, circled errors; no AI estimate, flags or talk questions).
+  score and deductions, circled errors, an explanation with a photo and a tip for every mistake; no AI estimate, flags or talk questions).
 * `scripts/report.py`: the follow-up sheet per student (`followup`), the teacher's class summary PDF and CSV (with a card per student: AI estimate, evidence,
   talk questions, points to check), and the key as a PDF.
+* `scripts/solution.py`: the full worked solution for the class (`פתרון מלא.pdf`) from solution.json: checks it against
+  the key, recomputes the arithmetic, draws the graphs.
 * `scripts/common.py`: folders, Chrome printing, poppler rendering, formulas kept left-to-right in Hebrew.
 * `assets/physics-formula-sheet-2027.pdf`: the Ministry of Education physics formula sheet, the default sheet.
 * `references/grading.md` (key, points, reasons, grader subagents), `references/marking.md` (boxes and checking),

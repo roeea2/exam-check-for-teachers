@@ -126,8 +126,8 @@ def esc(s):
 
 
 _SYM = "A-Za-z0-9½¼¾⅓√∞αβγδεηθκλμνπρστφωΔΣΩΦ₀₁₂₃₄₅₆₇₈₉"           # letters, digits, Greek, fractions
-_TOK = rf"[{_SYM}][{_SYM}_.,′'²³⁻⁰¹⁴⁵⁶⁷⁸⁹()|/·]*"
-LTR_RUN = re.compile(_TOK + r"(?:(?:\s*[=+\-−·×/<>≈]\s*[+\-−]?|[ \t]+)" + _TOK + r")*")
+_TOK = rf"[{_SYM}][{_SYM}_.,′'²³⁻⁰¹⁴⁵⁶⁷⁸⁹()|/·°]*"
+LTR_RUN = re.compile(r"(?:(?<![\w)])−)?" + _TOK + r"(?:(?:\s*[=+\-−·×/<>≈]\s*[+\-−]?|[ \t]+)" + _TOK + r")*")
 
 
 def _trim(run):
@@ -196,6 +196,57 @@ def fmt(x):
     """Points as the teacher writes them: 7, 4.33, 0.5 (no trailing zeros)."""
     x = round(float(x), 2)
     return f"{x:g}"
+
+
+# How students are named in everything the skill writes (key.json policy.name_display).
+NAME_DISPLAY = {"full": "שם מלא", "initials": "ראשי תיבות"}
+_INITIALS = re.compile(r"[^\W\d_]\.[^\W\d_]\.?(?: \d+)?")
+
+
+def name_display(key):
+    mode = ((key or {}).get("policy") or {}).get("name_display") or "full"
+    return mode if mode in NAME_DISPLAY else "full"
+
+
+def initials(name):
+    """רועי איזמן -> ר.א : the first letter of the first name, a period, the first letter of the word after it.
+    A name that is already initials stays as it is; a single word gives one letter."""
+    name = str(name).strip()
+    if _INITIALS.fullmatch(name):
+        return name
+    letters = [next(c for c in w if c.isalpha()) for w in name.split() if any(c.isalpha() for c in w)]
+    return ".".join(letters[:2])
+
+
+def display_names(folder, key):
+    """{id: the name to print} for the whole class. In initials mode two students with the same initials get a
+    number (ר.א, ר.א 2) in id order, so one student's PDF never overwrites another's."""
+    data, names = data_dir(folder), {}
+    listed = load_json(data / "files.json")["students"] if (data / "files.json").exists() else []
+    for s in listed:
+        names[s["id"]] = s.get("name") or s.get("label") or s["id"]
+    for p in sorted(data.glob("s[0-9]*.json")):
+        st = load_json(p)
+        names[p.stem] = st.get("student") or st.get("label") or names.get(p.stem) or p.stem
+    if name_display(key) == "full":
+        return names
+    out, used = {}, set()
+    for sid in sorted(names):
+        generic = names[sid] == sid or not any(c.isalpha() for c in str(names[sid]))
+        base = sid if generic else initials(names[sid])
+        name, n = base, 2
+        while name in used:
+            name, n = f"{base} {n}", n + 1
+        used.add(name)
+        out[sid] = name
+    return out
+
+
+def text_lines(xs):
+    """Lines of an explanation or a solution; a line that starts with "f:" is a formula, printed left to right."""
+    xs = [xs] if isinstance(xs, str) else xs
+    return "".join(f"<div class='f'>{esc(x[2:].strip())}</div>" if x.startswith("f:") else f"<div>{bidi(x)}</div>"
+                   for x in xs)
 
 
 def safe_name(s):

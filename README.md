@@ -53,7 +53,10 @@
 
 | קובץ | מה יש בו |
 |---|---|
-| 📝 `<שם התלמיד> - בדוק.pdf` | דף ציון (ציון 0-100, ניקוד לכל סעיף, כל הורדה וסיבתה), "מה עשית טוב" ו"על מה כדאי לעבוד" עם הסבר קצר לכל מושג, ואחריו דפי התלמיד עצמם: כל טעות מוקפת באדום, ולידה הנקודות שירדו וסיבה של 4-5 מילים. אפשר לשלוח אותו לתלמיד: אין בו את החשד ל-AI ואת ההערות למורה |
+| 📝 `<שם התלמיד> - בדוק.pdf` | דף ציון (ציון 0-100, ניקוד לכל סעיף, כל הורדה וסיבתה), "מה עשית טוב" ו"על מה כדאי לעבוד" עם הסבר קצר לכל מושג, ואחריו דפי התלמיד עצמם: כל טעות מוקפת באדום, ולידה הנקודות שירדו וסיבה של 4-5 מילים. בסוף "הסבר הטעויות" (ראו בשורה הבאה). אפשר לשלוח אותו לתלמיד: אין בו את החשד ל-AI ואת ההערות למורה |
+| 🔍 הסבר הטעויות | בסוף הקובץ של התלמיד: טבלה של כל הטעויות, ואחריה לכל טעות צילום של המקום המדויק מהמבחן, למה זה לא נכון, מה נכון, וטיפ איך לא לטעות בפעם הבאה. אפשר לבקש בלי |
+| 📘 `פתרון מלא.pdf` | חוברת אחת לכל הכיתה: לכל סעיף מה מחפשים, מה נתון, איזו נוסחה ולמה, הצבה וחישוב, שרטוט כשצריך, הטעות הנפוצה בכיתה (בלי שמות) וטיפ. לא לשלוח לפני שכולם נבחנו, כולל מועד ב׳ |
+| 🔒 שם או ראשי תיבות | לפני הבדיקה הכלי שואל אם לשמור את השם המלא או רק ראשי תיבות (רועי איזמן יופיע כ-ר.א) בכל הקבצים שהוא יוצר |
 | 🤖 חשד לשימוש ב-AI | לכל תלמיד ציון 0-100 (100 = כמעט בוודאות נפתר עם בינה מלאכותית), עם הסימנים לכאן ולכאן, ובחשד גבוה גם שאלות לשיחה קצרה עם התלמיד. מופיע רק בסיכום של המורה |
 | 📊 `סיכום ציונים.pdf` | למורה בלבד: ממוצע, חציון, התפלגות, טבלת ציונים, הטעויות הנפוצות בכיתה, וכרטיס לכל תלמיד עם החשד ל-AI, הנקודות לבדיקת המורה, ותוכנית המשך: שיחה קצרה, שאלון תיקון שמחזיר חלק מהנקודות ותרגול. לתלמיד מתחת ל-60 גם דף תרגול אישי עם פתרונות |
 | 📋 `סיכום ציונים.csv` | אותה טבלה לאקסל או לגיליון הציונים |
@@ -65,7 +68,7 @@
 
 ## כללי הורדת הניקוד
 
-**לפני שהבדיקה מתחילה, הסקיל שואל קודם איפה הקבצים, ואז איך להוריד נקודות**, בשלושה סבבים קצרים של שאלות.
+**לפני שהבדיקה מתחילה, הסקיל שואל קודם איפה הקבצים, ואז איך להוריד נקודות**, בארבעה סבבים קצרים של שאלות.
 בכל שאלה האפשרות
 הראשונה היא הכלל המקובל, ואפשר גם לכתוב כלל משלכם (למשל "חוסר נימוק: 2 נקודות"):
 
@@ -82,6 +85,9 @@
 10. האם טעות נגררת נספרת פעם אחת או בכל סעיף
 11. כמה שווה תשובה סופית נכונה בלי דרך
 12. האם להוריד על מספר או צעד בלי הסבר מאיפה הגיעו
+13. איך לשמור את שם התלמיד: שם מלא או רק ראשי תיבות
+14. האם להוסיף לקובץ של התלמיד הסבר לכל טעות, עם צילום וטיפ
+15. האם להכין פתרון מלא של המבחן לכל הכיתה
 
 מה שבחרתם נרשם במחוון, מודפס בראש `מחוון.pdf`, ומופעל על כל התלמידים באותה צורה. מקרים שלא נשאלתם עליהם
 נבדקים לפי כללי ברירת המחדל, בסגנון בגרות:
@@ -160,6 +166,10 @@ flowchart LR
 עבודות התלמידים נשארות במחשב שלכם, בתוך תיקיית הפרויקט. הסקיל לא מעלה דפים או שמות לשום מקום. אם הפרויקט
 מנוהל ב-git, ודאו שתיקיית המבחנים מופיעה ב-.gitignore.
 
+אפשר לבחור שבקבצים יופיעו רק ראשי תיבות. שני תלמידים עם אותם ראשי תיבות מקבלים מספר (ר.א, ר.א 2), והשם בכתב יד מכוסה
+בלבן על הדפים. שימו לב: הסריקות המקוריות ונתוני העבודה בתיקייה שומרים את השם המלא, והכיסוי הלבן מסתיר את השם
+אבל לא מוחק אותו מהתמונה שבתוך ה-PDF.
+
 ## התקנה (בתוך הפרויקט, לא גלובלית)
 
 להדביק ב-Claude Code, מתוך תיקיית הפרויקט:
@@ -217,6 +227,7 @@ SKILL.md                     ההוראות ל-Claude: התיקייה, השאל�
 scripts/find_exam.py         מאתר את המבחן, המחוון והעבודות של כל תלמיד
 scripts/prepare_pages.py     ממיר סריקות וצילומים לעמודים ויוצר רשת קואורדינטות
 scripts/annotate.py          בודק את הציון ובונה PDF עם הטעויות מסומנות על הדף
+scripts/solution.py          פתרון מלא לכיתה: בדיקת החישובים, גרפים ובניית החוברת
 scripts/report.py            סיכום כיתתי (PDF ו-CSV), המחוון כ-PDF, ודף המשך עבודה לתלמיד
 references/                  כללי ניקוד, סימון, זיהוי AI ומבני הנתונים
 assets/                      דף הנוסחאות בפיזיקה של משרד החינוך (2027), ברירת המחדל
@@ -229,10 +240,12 @@ Exam Check for Teachers is a project-scoped [Claude Code](https://claude.com/cla
 teachers who grade in Hebrew. The teacher puts one exam and many students' scanned or photographed solutions in a
 folder. The skill builds an answer key and verifies it (every number recomputed in code, plus an independent blind
 solve), grades each student by the exam's points with consistent deductions and error-carried-forward, circles
-every error on the student's own page with the points and a 4-5 word Hebrew reason, and estimates for each student
+every error on the student's own page with the points and a 4-5 word Hebrew reason, explains each one with a photo
+of the place, the right answer and a tip for next time, and estimates for each student
 how likely the exam was solved with an AI model (0-100, with the evidence and questions for a short talk). It
 writes a marked PDF per student that can be sent to the student, and a teacher-only class summary (PDF and CSV)
-that holds every student's AI estimate and the points to check. Student work never leaves the teacher's machine.
+that holds every student's AI estimate and the points to check. It can also write one full worked solution for the whole class. Students can be named in full or by initials only.
+Student work never leaves the teacher's machine.
 Install it inside a project with
 `git clone https://github.com/roeea2/exam-check-for-teachers.git .claude/skills/exam-check-for-teachers`.
 
